@@ -1,0 +1,24 @@
+# syntax=docker/dockerfile:1
+# Multi-stage Podman dev environment with Node 22 + Go 1.24 for Pictorio
+
+FROM docker.io/library/golang:1.24-bookworm AS go-stage
+
+FROM docker.io/library/node:22-bookworm-slim
+
+# Copy Go toolchain from official Go image
+COPY --from=go-stage /usr/local/go /usr/local/go
+
+# Install basic tools (git, ca-certificates for go mod download)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    git \
+    && rm -rf /var/lib/apt/lists/*
+
+ENV PATH="/usr/local/go/bin:${PATH}"
+ENV GOPATH="/tmp/go"
+ENV GOCACHE="/tmp/go-cache"
+ENV npm_config_cache="/tmp/npm-cache"
+
+WORKDIR /workspace
+
+CMD ["bash"]

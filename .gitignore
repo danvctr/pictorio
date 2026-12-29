@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+public/wasm/primitive.wasm
+public/wasm/wasm_exec.js
+
+# Local env / logs / editor
+.env.local
+.DS_Store
+*.log
+.vscode/
+.idea/
