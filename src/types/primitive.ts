@@ -18,14 +18,14 @@ export interface ShapeModeInfo {
 
 export const SHAPE_MODES: ShapeModeInfo[] = [
   { mode: ShapeMode.Triangle, label: 'Triangles', shortLabel: 'Triangles' },
-  { mode: ShapeMode.Combo, label: 'Combo (Mixed)', shortLabel: 'Combo' },
+  { mode: ShapeMode.Combo, label: 'Mix of Shapes', shortLabel: 'Mixed' },
   { mode: ShapeMode.Circle, label: 'Circles', shortLabel: 'Circles' },
-  { mode: ShapeMode.Ellipse, label: 'Ellipses', shortLabel: 'Ellipses' },
-  { mode: ShapeMode.RotatedEllipse, label: 'Rotated Ellipses', shortLabel: 'Rot. Ellipses' },
+  { mode: ShapeMode.Ellipse, label: 'Ovals', shortLabel: 'Ovals' },
+  { mode: ShapeMode.RotatedEllipse, label: 'Tilted Ovals', shortLabel: 'Tilted Ovals' },
   { mode: ShapeMode.Rectangle, label: 'Rectangles', shortLabel: 'Rectangles' },
-  { mode: ShapeMode.RotatedRectangle, label: 'Rotated Rectangles', shortLabel: 'Rot. Rects' },
+  { mode: ShapeMode.RotatedRectangle, label: 'Tilted Rectangles', shortLabel: 'Tilted Rects' },
   { mode: ShapeMode.Polygon, label: 'Polygons', shortLabel: 'Polygons' },
-  { mode: ShapeMode.Beziers, label: 'Bézier Curves', shortLabel: 'Béziers' },
+  { mode: ShapeMode.Beziers, label: 'Curved Lines', shortLabel: 'Curves' },
 ];
 
 export interface GenerationSettings {
@@ -50,7 +50,7 @@ export const PRESETS: Preset[] = [
   {
     id: 'low-poly',
     name: 'Low-Poly Triangles',
-    tagline: 'Sharp crystalline facets',
+    tagline: 'Sharp, faceted look',
     accent: 'from-sky-500/20 to-indigo-500/20 border-sky-500/40',
     settings: {
       mode: ShapeMode.Triangle,
@@ -61,8 +61,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'impressionist',
-    name: 'Impressionist Circles',
-    tagline: 'Soft pointillist dots',
+    name: 'Painted Circles',
+    tagline: 'Soft, dotted look',
     accent: 'from-amber-500/20 to-rose-500/20 border-amber-500/40',
     settings: {
       mode: ShapeMode.Circle,
@@ -73,8 +73,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'abstract-mixed',
-    name: 'Abstract Mixed',
-    tagline: 'Best-fit combo of all shapes',
+    name: 'Mixed Shapes',
+    tagline: 'A blend of different shapes',
     accent: 'from-fuchsia-500/20 to-purple-500/20 border-fuchsia-500/40',
     settings: {
       mode: ShapeMode.Combo,
@@ -86,7 +86,7 @@ export const PRESETS: Preset[] = [
   {
     id: 'stained-glass',
     name: 'Stained Glass',
-    tagline: 'Bold translucent polygons',
+    tagline: 'Bold, colorful tiles',
     accent: 'from-emerald-500/20 to-teal-500/20 border-emerald-500/40',
     settings: {
       mode: ShapeMode.Polygon,
@@ -97,8 +97,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'modernist-blocks',
-    name: 'Modernist Blocks',
-    tagline: 'Angled painterly strokes',
+    name: 'Brush Strokes',
+    tagline: 'Angled block strokes',
     accent: 'from-orange-500/20 to-red-500/20 border-orange-500/40',
     settings: {
       mode: ShapeMode.RotatedRectangle,

@@ -71,27 +71,15 @@ export function PreviewStage({
     return artwork.shapes.join('\n');
   }, [artwork]);
 
-  const similarityPct = useMemo(() => {
-    if (!artwork || artwork.initialScore <= 0) return null;
-    const raw = (1 - artwork.currentScore) * 100;
-    return Math.max(0, Math.min(99.9, raw)).toFixed(1);
-  }, [artwork]);
+  const shapeCount = artwork ? artwork.shapes.length : 0;
 
   return (
     <div className="space-y-3">
       {/* Toolbar above preview */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs text-slate-400">
-          <span className="font-medium text-slate-200 truncate max-w-[200px]">
+          <span className="font-medium text-slate-200 truncate max-w-[220px]">
             {source.name}
-          </span>
-          <span className="text-slate-600">•</span>
-          <span>
-            {source.originalWidth}×{source.originalHeight}
-          </span>
-          <span className="hidden sm:inline text-slate-600">→</span>
-          <span className="hidden sm:inline text-slate-500">
-            working {source.workingWidth}×{source.workingHeight}
           </span>
         </div>
 
@@ -119,11 +107,11 @@ export function PreviewStage({
             onPointerUp={() => setShowOriginalOnly(false)}
             onPointerLeave={() => setShowOriginalOnly(false)}
             disabled={!artwork}
-            title="Hold to view original photo"
+            title="Hold to view your original photo"
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border bg-slate-900 border-slate-700/80 text-slate-300 hover:bg-slate-800 transition-colors cursor-pointer select-none disabled:opacity-40"
           >
             <Eye className="w-3.5 h-3.5" />
-            Hold Original
+            Hold for Original
           </button>
         </div>
       </div>
@@ -164,11 +152,11 @@ export function PreviewStage({
             />
           )}
 
-          {/* Hold Original Overlay */}
+          {/* Hold for Original Overlay */}
           {artwork && showOriginalOnly && (
             <img
               src={source.previewUrl}
-              alt="Original"
+              alt="Original photo"
               className="absolute inset-0 w-full h-full object-cover pointer-events-none"
             />
           )}
@@ -184,7 +172,7 @@ export function PreviewStage({
               >
                 <img
                   src={source.previewUrl}
-                  alt="Original"
+                  alt="Original photo"
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -194,7 +182,7 @@ export function PreviewStage({
                 Original
               </div>
               <div className="absolute top-3 right-3 px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-950/75 text-sky-300 border border-sky-400/30 pointer-events-none">
-                Pictorio ({artwork.shapes.length})
+                Artwork ({shapeCount} shapes)
               </div>
 
               {/* Interactive drag handle */}
@@ -215,25 +203,14 @@ export function PreviewStage({
         </div>
       </div>
 
-      {/* Live Progress & Telemetry Footer */}
+      {/* Progress Footer */}
       <div className="rounded-xl border border-slate-800/80 bg-slate-900/60 px-4 py-3 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-3 text-slate-300">
             <span className="inline-flex items-center gap-1.5 font-medium">
               <Layers className="w-3.5 h-3.5 text-sky-400" />
-              {artwork ? artwork.shapes.length : 0} shapes
-              {targetSteps > 0 && (
-                <span className="text-slate-500">
-                  (step {stepIndex}/{targetSteps})
-                </span>
-              )}
+              {shapeCount} {shapeCount === 1 ? 'shape' : 'shapes'} drawn
             </span>
-
-            {similarityPct && (
-              <span className="hidden sm:inline text-slate-400">
-                Match: <strong className="text-slate-200">{similarityPct}%</strong>
-              </span>
-            )}
           </div>
 
           <div className="flex items-center gap-3 text-slate-400">
@@ -241,7 +218,7 @@ export function PreviewStage({
               <Clock className="w-3.5 h-3.5" />
               {formatDuration(elapsedMs)}
               {etaMs !== null && (
-                <span className="text-sky-300 ml-1">~{formatDuration(etaMs)} left</span>
+                <span className="text-sky-300 ml-1">about {formatDuration(etaMs)} left</span>
               )}
             </span>
             <span className="uppercase tracking-wider text-[11px] font-semibold text-slate-300">

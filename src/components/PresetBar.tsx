@@ -11,7 +11,7 @@ export function PresetBar({ settings, onSelectPreset }: PresetBarProps) {
     <div className="space-y-2">
       <div className="flex items-center gap-1.5 text-xs font-medium text-slate-400 uppercase tracking-wider">
         <Sparkles className="w-3.5 h-3.5 text-sky-400" />
-        <span>Style Presets</span>
+        <span>Quick Styles</span>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
         {PRESETS.map((preset) => {

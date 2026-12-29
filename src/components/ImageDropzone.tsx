@@ -45,7 +45,7 @@ export function ImageDropzone({
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition-colors cursor-pointer disabled:opacity-50"
         >
           <Upload className="w-3.5 h-3.5 text-sky-400" />
-          Upload New Photo
+          Choose Another Photo
         </button>
 
         <div className="flex items-center gap-1.5 ml-auto">
@@ -105,17 +105,19 @@ export function ImageDropzone({
           <Upload className="w-7 h-7 text-sky-400" />
         </div>
         <h2 className="text-xl font-semibold text-white">
-          Drop a photo here, or click to upload
+          Drop a photo here, or click to choose one
         </h2>
         <p className="text-sm text-slate-400 mt-2 max-w-md mx-auto">
-          Supports PNG, JPG, WebP, and clipboard paste (<kbd className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-xs">Ctrl+V</kbd>). Everything is processed locally in your browser.
+          Works with JPG, PNG, and WebP photos — or paste one with{' '}
+          <kbd className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-xs">Ctrl+V</kbd>.
+          Your photo never leaves your device.
         </p>
       </div>
 
       <div className="space-y-3">
         <div className="flex items-center justify-center gap-2 text-xs font-medium uppercase tracking-wider text-slate-400">
           <ImageIcon className="w-3.5 h-3.5 text-sky-400" />
-          <span>Or try a sample photo in 1 click</span>
+          <span>Or try a sample photo</span>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {SAMPLE_PHOTOS.map((sample) => (

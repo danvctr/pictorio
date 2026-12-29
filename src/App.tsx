@@ -124,8 +124,8 @@ export function App() {
       }
     };
 
-    worker.onerror = (err) => {
-      setErrorMessage(err.message || 'Web Worker crashed unexpectedly.');
+    worker.onerror = () => {
+      setErrorMessage('Something went wrong while creating your image. Please refresh the page and try again.');
       setStatus('error');
     };
 
@@ -201,8 +201,8 @@ export function App() {
 
         setSource(processed);
         await startGeneration(processed, settings);
-      } catch (err) {
-        setErrorMessage(err instanceof Error ? err.message : 'Failed to load image.');
+      } catch {
+        setErrorMessage('Could not open that image. Please try another photo.');
       }
     },
     [settings, startGeneration]
@@ -322,7 +322,7 @@ export function App() {
           return;
         }
         if (msg.type === 'error') {
-          setErrorMessage(`GIF export failed: ${msg.message}`);
+          setErrorMessage('Could not create the GIF. Please try again.');
           setGifEncoding(false);
           setGifProgress(null);
           gifWorker.terminate();
@@ -330,8 +330,8 @@ export function App() {
         }
       };
 
-      gifWorker.onerror = (err) => {
-        setErrorMessage(`GIF worker error: ${err.message}`);
+      gifWorker.onerror = () => {
+        setErrorMessage('Could not create the GIF. Please try again.');
         setGifEncoding(false);
         setGifProgress(null);
       };
@@ -376,13 +376,13 @@ export function App() {
           <div className="space-y-8">
             <div className="text-center max-w-2xl mx-auto pt-4 sm:pt-8 space-y-3">
               <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
-                Turn photos into{' '}
+                Turn your photos into{' '}
                 <span className="bg-gradient-to-r from-sky-400 via-indigo-400 to-fuchsia-400 bg-clip-text text-transparent">
                   geometric art
                 </span>
               </h2>
               <p className="text-sm sm:text-base text-slate-400">
-                Recreate any picture using triangles, circles, polygons, or curves. Runs 100% in your browser via WebAssembly — free, instant, and completely private.
+                Rebuild any photo using triangles, circles, or other shapes. Free to use, and your photos never leave your device.
               </p>
             </div>
 
@@ -450,17 +450,17 @@ export function App() {
       <footer className="border-t border-slate-900 py-5 px-4 text-center text-xs text-slate-500">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
           <span>
-            Pictorio — Images never leave your device. Powered by Go + WebAssembly.
+            Pictorio — Your photos stay on your device and are never uploaded.
           </span>
           <span>
-            Built on{' '}
+            Based on open-source software by{' '}
             <a
               href="https://github.com/fogleman/primitive"
               target="_blank"
               rel="noreferrer"
               className="text-slate-400 hover:text-sky-300 underline underline-offset-2"
             >
-              fogleman/primitive
+              Michael Fogleman
             </a>{' '}
             (MIT License)
           </span>

@@ -28,7 +28,12 @@ interface ControlPanelProps {
   onAddMore: (extraSteps: number) => void;
 }
 
-const WORKING_SIZES = [128, 256, 384, 512];
+const DETAIL_LEVELS = [
+  { size: 128, label: 'Fast' },
+  { size: 256, label: 'Balanced' },
+  { size: 384, label: 'High' },
+  { size: 512, label: 'Max' },
+];
 
 export function ControlPanel({
   settings,
@@ -41,7 +46,7 @@ export function ControlPanel({
   onResume,
   onAddMore,
 }: ControlPanelProps) {
-  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [showMoreOptions, setShowMoreOptions] = useState(false);
 
   const isRunning = status === 'running';
   const isPaused = status === 'paused';
@@ -63,12 +68,12 @@ export function ControlPanel({
               {hasShapes ? (
                 <>
                   <RotateCcw className="w-4 h-4" />
-                  Regenerate
+                  Start Over
                 </>
               ) : (
                 <>
                   <Play className="w-4 h-4 fill-current" />
-                  Generate Art
+                  Create Art
                 </>
               )}
             </button>
@@ -93,12 +98,12 @@ export function ControlPanel({
                 className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 transition-colors cursor-pointer"
               >
                 <Play className="w-4 h-4 fill-current" />
-                Resume
+                Continue
               </button>
               <button
                 type="button"
                 onClick={onGenerate}
-                title="Restart from scratch with current settings"
+                title="Start over with your current settings"
                 className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
@@ -115,15 +120,15 @@ export function ControlPanel({
             className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-slate-800/90 hover:bg-slate-700 text-sky-300 border border-slate-700/80 transition-colors cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
-            Add 50 More Shapes (Refine Detail)
+            Add 50 More Shapes
           </button>
         )}
       </div>
 
-      {/* Shape Mode */}
+      {/* Shape Style */}
       <div className="space-y-1.5">
         <label htmlFor="shape-mode" className="block text-xs font-medium text-slate-300">
-          Shape Type
+          Shape Style
         </label>
         <select
           id="shape-mode"
@@ -139,11 +144,11 @@ export function ControlPanel({
         </select>
       </div>
 
-      {/* Shape Count */}
+      {/* Number of Shapes */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between text-xs">
           <label htmlFor="shape-count" className="font-medium text-slate-300">
-            Target Shapes
+            Number of Shapes
           </label>
           <span className="font-mono text-sky-300 font-semibold">{settings.shapeCount}</span>
         </div>
@@ -158,66 +163,66 @@ export function ControlPanel({
           className="w-full cursor-pointer"
         />
         <div className="flex justify-between text-[11px] text-slate-500">
-          <span>10 (Abstract)</span>
+          <span>10 (Simple)</span>
           <span>150 (Balanced)</span>
           <span>500 (Detailed)</span>
         </div>
       </div>
 
-      {/* Collapsible Advanced Settings */}
+      {/* Collapsible More Options */}
       <div className="border-t border-slate-800 pt-3">
         <button
           type="button"
-          onClick={() => setShowAdvanced((v) => !v)}
+          onClick={() => setShowMoreOptions((v) => !v)}
           className="w-full flex items-center justify-between text-xs font-medium text-slate-300 hover:text-white transition-colors cursor-pointer py-1"
         >
           <span className="inline-flex items-center gap-1.5">
             <SlidersHorizontal className="w-3.5 h-3.5 text-slate-400" />
-            Advanced Settings
+            More Options
           </span>
-          {showAdvanced ? (
+          {showMoreOptions ? (
             <ChevronUp className="w-4 h-4 text-slate-400" />
           ) : (
             <ChevronDown className="w-4 h-4 text-slate-400" />
           )}
         </button>
 
-        {showAdvanced && (
+        {showMoreOptions && (
           <div className="mt-4 space-y-4">
-            {/* Working Resolution */}
+            {/* Detail Level */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-slate-300">Working Resolution</span>
-                <span className="text-slate-500">Speed vs. detail</span>
+                <span className="font-medium text-slate-300">Detail Level</span>
+                <span className="text-slate-500">Faster vs. sharper</span>
               </div>
               <div className="grid grid-cols-4 gap-1.5">
-                {WORKING_SIZES.map((size) => (
+                {DETAIL_LEVELS.map((opt) => (
                   <button
-                    key={size}
+                    key={opt.size}
                     type="button"
-                    onClick={() => onChange({ workingSize: size })}
-                    className={`py-1.5 rounded-lg text-xs font-mono border transition-colors cursor-pointer ${
-                      settings.workingSize === size
+                    onClick={() => onChange({ workingSize: opt.size })}
+                    className={`py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                      settings.workingSize === opt.size
                         ? 'bg-sky-500/20 border-sky-400/60 text-sky-200'
                         : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
                     }`}
                   >
-                    {size}px
+                    {opt.label}
                   </button>
                 ))}
               </div>
             </div>
 
-            {/* Opacity (Alpha) */}
+            {/* Shape Blending / Opacity */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-xs">
                 <label htmlFor="shape-alpha" className="font-medium text-slate-300">
-                  Shape Opacity (Alpha)
+                  Shape Strength
                 </label>
                 <span className="font-mono text-sky-300">
                   {settings.alpha === 0
                     ? 'Auto'
-                    : `${settings.alpha} (${Math.round((settings.alpha / 255) * 100)}%)`}
+                    : `${Math.round((settings.alpha / 255) * 100)}%`}
                 </span>
               </div>
               <input
@@ -231,7 +236,7 @@ export function ControlPanel({
                 className="w-full cursor-pointer"
               />
               <p className="text-[11px] text-slate-500">
-                0 lets the optimizer pick opacity per shape; 128 is the classic translucent look.
+                Lower values blend shapes softly. Set to the far left for Auto.
               </p>
             </div>
 
@@ -248,7 +253,7 @@ export function ControlPanel({
                       : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
                   }`}
                 >
-                  Auto (Average)
+                  Auto
                 </button>
                 <button
                   type="button"
@@ -259,12 +264,12 @@ export function ControlPanel({
                       : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
                   }`}
                 >
-                  Custom
+                  Pick Color
                 </button>
                 {settings.bgMode === 'custom' && (
                   <input
                     type="color"
-                    aria-label="Custom background color"
+                    aria-label="Pick a background color"
                     value={settings.bgColor}
                     onChange={(e) => onChange({ bgColor: e.target.value })}
                     className="w-9 h-8 rounded-lg border border-slate-700 bg-slate-900 cursor-pointer p-0.5"
@@ -273,13 +278,13 @@ export function ControlPanel({
               </div>
             </div>
 
-            {/* Repeat */}
+            {/* Shapes Added at Once */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-xs">
                 <label htmlFor="shape-repeat" className="font-medium text-slate-300">
-                  Extra Shapes per Step
+                  Shapes Added at Once
                 </label>
-                <span className="font-mono text-sky-300">{settings.repeat}</span>
+                <span className="font-mono text-sky-300">{settings.repeat + 1}</span>
               </div>
               <input
                 id="shape-repeat"
@@ -291,17 +296,20 @@ export function ControlPanel({
                 onChange={(e) => onChange({ repeat: Number(e.target.value) })}
                 className="w-full cursor-pointer"
               />
+              <p className="text-[11px] text-slate-500">
+                Higher numbers finish faster with slightly less detail.
+              </p>
             </div>
           </div>
         )}
       </div>
 
-      {/* Gentle Performance Guardrail */}
+      {/* Friendly speed note */}
       {heavyWarning && (
         <div className="flex items-start gap-2 rounded-xl bg-amber-500/10 border border-amber-500/25 px-3 py-2 text-xs text-amber-200">
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
           <span>
-            High shape counts or 512px working resolution take longer in single-threaded WebAssembly. You can pause and export at any time.
+            Lots of shapes or Max detail will take longer to finish. You can pause and download at any time.
           </span>
         </div>
       )}

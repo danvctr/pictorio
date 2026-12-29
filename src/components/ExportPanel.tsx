@@ -44,33 +44,19 @@ export function ExportPanel({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-slate-300">
           <Download className="w-3.5 h-3.5 text-sky-400" />
-          <span>Download Artwork</span>
+          <span>Download</span>
         </div>
         <span className="text-[11px] text-slate-500">
-          {artwork.shapes.length} shapes ready
+          {artwork.shapes.length} {artwork.shapes.length === 1 ? 'shape' : 'shapes'}
         </span>
       </div>
 
-      {/* SVG Download */}
-      <button
-        type="button"
-        disabled={!hasShapes}
-        onClick={() => downloadSvg(artwork, source.name, source.originalWidth)}
-        className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/80 text-sm font-medium text-white transition-colors cursor-pointer disabled:opacity-40"
-      >
-        <span className="inline-flex items-center gap-2">
-          <FileCode2 className="w-4 h-4 text-emerald-400" />
-          Download SVG
-        </span>
-        <span className="text-xs text-slate-400">Infinite vector</span>
-      </button>
-
-      {/* PNG Download */}
+      {/* PNG Image Download (most common for everyday users) */}
       <div className="space-y-2 rounded-xl bg-slate-950/60 border border-slate-800/80 p-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-medium text-slate-300">PNG Width</span>
+          <span className="text-xs font-medium text-slate-300">Image Size (PNG)</span>
           <select
-            aria-label="PNG output resolution"
+            aria-label="PNG image size"
             value={pngWidth}
             onChange={(e) => setPngWidth(Number(e.target.value))}
             className="rounded-lg bg-slate-900 border border-slate-700 px-2 py-1 text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-sky-500"
@@ -78,9 +64,9 @@ export function ExportPanel({
             <option value={source.originalWidth}>
               Original ({source.originalWidth}px)
             </option>
-            <option value={1024}>1024px</option>
-            <option value={2048}>2048px (HD)</option>
-            <option value={4096}>4096px (4K)</option>
+            <option value={1024}>Medium (1024px)</option>
+            <option value={2048}>Large (2048px)</option>
+            <option value={4096}>Extra Large (4096px)</option>
           </select>
         </div>
         <button
@@ -94,18 +80,18 @@ export function ExportPanel({
           ) : (
             <ImageIcon className="w-3.5 h-3.5" />
           )}
-          Download PNG
+          Download PNG Image
         </button>
       </div>
 
       {/* Animated GIF Download */}
       <div className="space-y-2 rounded-xl bg-slate-950/60 border border-slate-800/80 p-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-medium text-slate-300">Timelapse GIF</span>
+          <span className="text-xs font-medium text-slate-300">Animation (GIF)</span>
           <div className="flex items-center gap-1">
             {[
-              { label: 'Compact (360px)', w: 360 },
-              { label: 'Standard (480px)', w: 480 },
+              { label: 'Small', w: 360 },
+              { label: 'Medium', w: 480 },
             ].map((opt) => (
               <button
                 key={opt.w}
@@ -118,7 +104,7 @@ export function ExportPanel({
                     : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
                 }`}
               >
-                {opt.w}px
+                {opt.label}
               </button>
             ))}
           </div>
@@ -133,7 +119,7 @@ export function ExportPanel({
           {gifEncoding ? (
             <>
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              Encoding GIF ({gifPct}%)…
+              Creating GIF ({gifPct}%)…
             </>
           ) : (
             <>
@@ -152,6 +138,20 @@ export function ExportPanel({
           </div>
         )}
       </div>
+
+      {/* SVG Vector Download */}
+      <button
+        type="button"
+        disabled={!hasShapes}
+        onClick={() => downloadSvg(artwork, source.name, source.originalWidth)}
+        className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/80 text-sm font-medium text-white transition-colors cursor-pointer disabled:opacity-40"
+      >
+        <span className="inline-flex items-center gap-2">
+          <FileCode2 className="w-4 h-4 text-emerald-400" />
+          Download SVG
+        </span>
+        <span className="text-xs text-slate-400">Scales to any size</span>
+      </button>
     </div>
   );
 }
