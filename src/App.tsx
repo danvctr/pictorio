@@ -98,10 +98,10 @@ export function App() {
         setArtwork((prev) =>
           prev
             ? {
-                ...prev,
-                shapes: [...prev.shapes, ...msg.shapes],
-                currentScore: msg.score,
-              }
+              ...prev,
+              shapes: [...prev.shapes, ...msg.shapes],
+              currentScore: msg.score,
+            }
             : prev
         );
         return;
@@ -450,7 +450,7 @@ export function App() {
       <footer className="border-t border-slate-900 py-5 px-4 text-center text-xs text-slate-500">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
           <span>
-            Pictorio — Your photos stay on your device and are never uploaded.
+            Made with 🩶 by Dan Victor
           </span>
           <span>
             Based on open-source software by{' '}

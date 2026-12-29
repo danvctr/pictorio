@@ -19,9 +19,6 @@ export function Header({ status }: HeaderProps) {
           </div>
           <div>
             <h1 className="text-lg font-semibold tracking-tight text-white">Pictorio</h1>
-            <p className="text-xs text-slate-400 hidden sm:block">
-              Turn photos into geometric art
-            </p>
           </div>
         </div>
 
