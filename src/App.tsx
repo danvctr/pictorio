@@ -330,7 +330,7 @@ export function App() {
   );
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-950 text-slate-100">
+    <div className="min-h-screen flex flex-col text-slate-100">
       <Header status={status} />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
@@ -355,7 +355,7 @@ export function App() {
             <div className="text-center max-w-2xl mx-auto pt-4 sm:pt-8 space-y-3">
               <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
                 Turn your photos into{' '}
-                <span className="bg-gradient-to-r from-sky-400 via-indigo-400 to-fuchsia-400 bg-clip-text text-transparent">
+                <span className="bg-gradient-to-r from-[#3BC6F5] via-[#8b5cf6] to-[#E5A002] bg-clip-text text-transparent">
                   geometric art
                 </span>
               </h2>
@@ -399,7 +399,7 @@ export function App() {
 
             {/* Right Sidebar: Controls, Presets & Exports */}
             <aside className="lg:col-span-4 space-y-5">
-              <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+              <div className="rounded-2xl border border-surface-700/80 bg-surface-900/75 p-4">
                 <ControlPanel
                   settings={settings}
                   status={status}
@@ -423,7 +423,7 @@ export function App() {
                 />
               )}
 
-              <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+              <div className="rounded-2xl border border-surface-700/80 bg-surface-900/75 p-4">
                 <PresetBar settings={settings} onSelectPreset={handleSelectPreset} />
               </div>
             </aside>
@@ -431,7 +431,7 @@ export function App() {
         )}
       </main>
 
-      <footer className="border-t border-slate-900 py-5 px-4 text-center text-xs text-slate-500">
+      <footer className="border-t border-surface-700/60 py-5 px-4 text-center text-xs text-slate-400">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
           <span>
             Made with 🩶 by Dan Victor
@@ -442,7 +442,7 @@ export function App() {
               href="https://github.com/fogleman/primitive"
               target="_blank"
               rel="noreferrer"
-              className="text-slate-400 hover:text-sky-300 underline underline-offset-2"
+              className="text-slate-300 hover:text-[#3BC6F5] underline underline-offset-2"
             >
               Michael Fogleman
             </a>{' '}

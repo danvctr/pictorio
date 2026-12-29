@@ -93,8 +93,8 @@ export function PreviewStage({
             disabled={!artwork}
             className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer disabled:opacity-40 ${
               compareMode
-                ? 'bg-sky-500/20 border-sky-400/60 text-sky-200'
-                : 'bg-slate-900 border-slate-700/80 text-slate-300 hover:bg-slate-800'
+                ? 'bg-[#3B00C8]/35 border-[#3BC6F5]/70 text-[#3BC6F5]'
+                : 'bg-surface-900 border-surface-700 text-slate-300 hover:bg-surface-800 hover:border-[#3BC6F5]/40'
             }`}
           >
             <Columns2 className="w-3.5 h-3.5" />
@@ -108,22 +108,22 @@ export function PreviewStage({
             onPointerLeave={() => setShowOriginalOnly(false)}
             disabled={!artwork}
             title="Hold to view your original photo"
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border bg-slate-900 border-slate-700/80 text-slate-300 hover:bg-slate-800 transition-colors cursor-pointer select-none disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border bg-surface-900 border-surface-700 text-slate-300 hover:bg-surface-800 hover:border-[#E5A002]/50 transition-colors cursor-pointer select-none disabled:opacity-40"
           >
-            <Eye className="w-3.5 h-3.5" />
+            <Eye className="w-3.5 h-3.5 text-[#E5A002]" />
             Hold for Original
           </button>
         </div>
       </div>
 
       {/* Main Canvas Stage */}
-      <div className="rounded-2xl border border-slate-800 bg-checkerboard p-3 sm:p-4 flex items-center justify-center overflow-hidden min-h-[320px] sm:min-h-[440px]">
+      <div className="rounded-2xl border border-surface-700/80 bg-checkerboard p-3 sm:p-4 flex items-center justify-center overflow-hidden min-h-[320px] sm:min-h-[440px]">
         <div
           ref={stageRef}
           style={{
             aspectRatio: `${source.originalWidth} / ${source.originalHeight}`,
           }}
-          className="relative w-full max-h-[68vh] mx-auto rounded-xl overflow-hidden shadow-2xl shadow-black/60 select-none bg-slate-900"
+          className="relative w-full max-h-[68vh] mx-auto rounded-xl overflow-hidden shadow-2xl shadow-black/70 select-none bg-surface-900"
         >
           {/* Base Layer: Generated Geometric SVG */}
           {artwork ? (
@@ -178,10 +178,10 @@ export function PreviewStage({
               </div>
 
               {/* Corner badges */}
-              <div className="absolute top-3 left-3 px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-950/75 text-white border border-white/15 pointer-events-none">
+              <div className="absolute top-3 left-3 px-2 py-0.5 rounded-md text-[11px] font-medium bg-surface-950/80 text-white border border-white/15 pointer-events-none">
                 Original
               </div>
-              <div className="absolute top-3 right-3 px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-950/75 text-sky-300 border border-sky-400/30 pointer-events-none">
+              <div className="absolute top-3 right-3 px-2 py-0.5 rounded-md text-[11px] font-medium bg-surface-950/80 text-[#3BC6F5] border border-[#3BC6F5]/40 pointer-events-none">
                 Artwork ({shapeCount} shapes)
               </div>
 
@@ -194,7 +194,7 @@ export function PreviewStage({
                 className="absolute inset-y-0 -translate-x-1/2 w-8 flex items-center justify-center cursor-ew-resize touch-none z-10"
               >
                 <div className="w-0.5 h-full bg-white/90 shadow-[0_0_8px_rgba(0,0,0,0.8)]" />
-                <div className="absolute w-8 h-8 rounded-full bg-slate-950/90 border-2 border-white shadow-lg flex items-center justify-center text-white">
+                <div className="absolute w-8 h-8 rounded-full bg-[#3B00C8] border-2 border-[#3BC6F5] shadow-lg flex items-center justify-center text-white">
                   <Columns2 className="w-4 h-4" />
                 </div>
               </div>
@@ -204,24 +204,32 @@ export function PreviewStage({
       </div>
 
       {/* Progress Footer */}
-      <div className="rounded-xl border border-slate-800/80 bg-slate-900/60 px-4 py-3 space-y-2">
+      <div className="rounded-xl border border-surface-700/70 bg-surface-900/75 px-4 py-3 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-3 text-slate-300">
+          <div className="flex items-center gap-3 text-slate-200">
             <span className="inline-flex items-center gap-1.5 font-medium">
-              <Layers className="w-3.5 h-3.5 text-sky-400" />
+              <Layers className="w-3.5 h-3.5 text-[#3BC6F5]" />
               {shapeCount} {shapeCount === 1 ? 'shape' : 'shapes'} drawn
             </span>
           </div>
 
           <div className="flex items-center gap-3 text-slate-400">
             <span className="inline-flex items-center gap-1">
-              <Clock className="w-3.5 h-3.5" />
+              <Clock className="w-3.5 h-3.5 text-[#E5A002]" />
               {formatDuration(elapsedMs)}
               {etaMs !== null && (
-                <span className="text-sky-300 ml-1">about {formatDuration(etaMs)} left</span>
+                <span className="text-[#3BC6F5] ml-1">about {formatDuration(etaMs)} left</span>
               )}
             </span>
-            <span className="uppercase tracking-wider text-[11px] font-semibold text-slate-300">
+            <span
+              className={`uppercase tracking-wider text-[11px] font-semibold ${
+                status === 'completed'
+                  ? 'text-[#3BC6F5]'
+                  : status === 'paused'
+                    ? 'text-[#E5A002]'
+                    : 'text-slate-200'
+              }`}
+            >
               {status === 'running'
                 ? `${progressPct}%`
                 : status === 'paused'
@@ -233,14 +241,14 @@ export function PreviewStage({
           </div>
         </div>
 
-        <div className="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+        <div className="h-1.5 w-full rounded-full bg-surface-800 overflow-hidden">
           <div
             className={`h-full rounded-full transition-all duration-200 ${
               status === 'completed'
-                ? 'bg-emerald-400'
+                ? 'bg-gradient-to-r from-[#3B00C8] via-[#3BC6F5] to-[#3BC6F5]'
                 : status === 'paused'
-                  ? 'bg-amber-400'
-                  : 'bg-gradient-to-r from-sky-400 to-indigo-400'
+                  ? 'bg-[#E5A002]'
+                  : 'bg-gradient-to-r from-[#3B00C8] via-[#3BC6F5] to-[#E5A002]'
             }`}
             style={{ width: `${status === 'completed' ? 100 : progressPct}%` }}
           />

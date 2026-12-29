@@ -51,7 +51,7 @@ export const PRESETS: Preset[] = [
     id: 'low-poly',
     name: 'Low-Poly Triangles',
     tagline: 'Sharp, faceted look',
-    accent: 'from-sky-500/20 to-indigo-500/20 border-sky-500/40',
+    accent: 'from-[#3B00C8]/45 to-[#3BC6F5]/20 border-[#3BC6F5]/60',
     settings: {
       mode: ShapeMode.Triangle,
       shapeCount: 150,
@@ -63,7 +63,7 @@ export const PRESETS: Preset[] = [
     id: 'impressionist',
     name: 'Painted Circles',
     tagline: 'Soft, dotted look',
-    accent: 'from-amber-500/20 to-rose-500/20 border-amber-500/40',
+    accent: 'from-[#E5A002]/30 to-[#3B00C8]/35 border-[#E5A002]/60',
     settings: {
       mode: ShapeMode.Circle,
       shapeCount: 200,
@@ -75,7 +75,7 @@ export const PRESETS: Preset[] = [
     id: 'abstract-mixed',
     name: 'Mixed Shapes',
     tagline: 'A blend of different shapes',
-    accent: 'from-fuchsia-500/20 to-purple-500/20 border-fuchsia-500/40',
+    accent: 'from-[#3B00C8]/50 via-[#3BC6F5]/20 to-[#E5A002]/25 border-[#3BC6F5]/55',
     settings: {
       mode: ShapeMode.Combo,
       shapeCount: 150,
@@ -87,7 +87,7 @@ export const PRESETS: Preset[] = [
     id: 'stained-glass',
     name: 'Stained Glass',
     tagline: 'Bold, colorful tiles',
-    accent: 'from-emerald-500/20 to-teal-500/20 border-emerald-500/40',
+    accent: 'from-[#3BC6F5]/30 to-[#3B00C8]/40 border-[#3BC6F5]/60',
     settings: {
       mode: ShapeMode.Polygon,
       shapeCount: 140,
@@ -99,7 +99,7 @@ export const PRESETS: Preset[] = [
     id: 'modernist-blocks',
     name: 'Brush Strokes',
     tagline: 'Angled block strokes',
-    accent: 'from-orange-500/20 to-red-500/20 border-orange-500/40',
+    accent: 'from-[#E5A002]/35 to-[#3BC6F5]/20 border-[#E5A002]/60',
     settings: {
       mode: ShapeMode.RotatedRectangle,
       shapeCount: 150,

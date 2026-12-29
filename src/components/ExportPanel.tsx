@@ -43,26 +43,26 @@ export function ExportPanel({
       : 0;
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 space-y-4">
+    <div className="rounded-2xl border border-surface-700/80 bg-surface-900/75 p-4 space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-slate-300">
-          <Download className="w-3.5 h-3.5 text-sky-400" />
+          <Download className="w-3.5 h-3.5 text-[#3BC6F5]" />
           <span>Download</span>
         </div>
-        <span className="text-[11px] text-slate-500">
+        <span className="text-[11px] text-slate-400">
           {artwork.shapes.length} {artwork.shapes.length === 1 ? 'shape' : 'shapes'}
         </span>
       </div>
 
-      {/* PNG Image Download (most common for everyday users) */}
-      <div className="space-y-2 rounded-xl bg-slate-950/60 border border-slate-800/80 p-3">
+      {/* PNG Image Download (Cyan accent) */}
+      <div className="space-y-2 rounded-xl bg-surface-950/65 border border-surface-700/70 p-3">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-medium text-slate-300">Image Size (PNG)</span>
           <select
             aria-label="PNG image size"
             value={pngWidth}
             onChange={(e) => setPngWidth(Number(e.target.value))}
-            className="rounded-lg bg-slate-900 border border-slate-700 px-2 py-1 text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-sky-500"
+            className="rounded-lg bg-surface-900 border border-surface-700 px-2 py-1 text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-[#3BC6F5]"
           >
             <option value={source.originalWidth}>
               Original ({source.originalWidth}px)
@@ -76,19 +76,19 @@ export function ExportPanel({
           type="button"
           disabled={!hasShapes || pngBusy}
           onClick={handlePng}
-          className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/35 text-xs font-semibold text-sky-200 transition-colors cursor-pointer disabled:opacity-40"
+          className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-[#3BC6F5]/15 hover:bg-[#3BC6F5]/25 border border-[#3BC6F5]/45 text-xs font-semibold text-[#79d9fa] transition-colors cursor-pointer disabled:opacity-40"
         >
           {pngBusy ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
           ) : (
-            <ImageIcon className="w-3.5 h-3.5" />
+            <ImageIcon className="w-3.5 h-3.5 text-[#3BC6F5]" />
           )}
           Download PNG Image
         </button>
       </div>
 
-      {/* Animated GIF Download */}
-      <div className="space-y-2 rounded-xl bg-slate-950/60 border border-slate-800/80 p-3">
+      {/* Animated GIF Download (Gold accent) */}
+      <div className="space-y-2 rounded-xl bg-surface-950/65 border border-surface-700/70 p-3">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-medium text-slate-300">Animation (GIF)</span>
           <div className="flex items-center gap-1">
@@ -103,8 +103,8 @@ export function ExportPanel({
                 onClick={() => setGifWidth(opt.w)}
                 className={`px-2 py-0.5 rounded text-[11px] border transition-colors cursor-pointer ${
                   gifWidth === opt.w
-                    ? 'bg-fuchsia-500/20 border-fuchsia-400/50 text-fuchsia-200'
-                    : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#E5A002]/20 border-[#E5A002]/60 text-[#f7c852]'
+                    : 'bg-surface-900 border-surface-700 text-slate-400 hover:text-slate-200'
                 }`}
               >
                 {opt.label}
@@ -130,8 +130,8 @@ export function ExportPanel({
                 onClick={() => setGifSpeed(opt.id)}
                 className={`px-2 py-0.5 rounded text-[11px] border transition-colors cursor-pointer ${
                   gifSpeed === opt.id
-                    ? 'bg-fuchsia-500/20 border-fuchsia-400/50 text-fuchsia-200'
-                    : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#E5A002]/20 border-[#E5A002]/60 text-[#f7c852]'
+                    : 'bg-surface-900 border-surface-700 text-slate-400 hover:text-slate-200'
                 }`}
               >
                 {opt.label}
@@ -144,43 +144,43 @@ export function ExportPanel({
           type="button"
           disabled={!hasShapes || gifEncoding}
           onClick={() => onExportGif(gifWidth, gifSpeed)}
-          className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-fuchsia-500/15 hover:bg-fuchsia-500/25 border border-fuchsia-500/35 text-xs font-semibold text-fuchsia-200 transition-colors cursor-pointer disabled:opacity-40"
+          className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-[#E5A002]/15 hover:bg-[#E5A002]/25 border border-[#E5A002]/45 text-xs font-semibold text-[#f7c852] transition-colors cursor-pointer disabled:opacity-40"
         >
           {gifEncoding ? (
             <>
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#E5A002]" />
               Creating GIF ({gifPct}%)…
             </>
           ) : (
             <>
-              <Film className="w-3.5 h-3.5" />
+              <Film className="w-3.5 h-3.5 text-[#E5A002]" />
               Download Animated GIF
             </>
           )}
         </button>
 
         {gifEncoding && (
-          <div className="h-1 w-full rounded-full bg-slate-800 overflow-hidden">
+          <div className="h-1 w-full rounded-full bg-surface-800 overflow-hidden">
             <div
-              className="h-full bg-fuchsia-400 transition-all duration-150"
+              className="h-full bg-[#E5A002] transition-all duration-150"
               style={{ width: `${gifPct}%` }}
             />
           </div>
         )}
       </div>
 
-      {/* SVG Vector Download */}
+      {/* SVG Vector Download (Violet accent) */}
       <button
         type="button"
         disabled={!hasShapes}
         onClick={() => downloadSvg(artwork, source.name, source.originalWidth)}
-        className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/80 text-sm font-medium text-white transition-colors cursor-pointer disabled:opacity-40"
+        className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#3B00C8]/25 hover:bg-[#3B00C8]/40 border border-[#3B00C8]/70 text-sm font-medium text-white transition-colors cursor-pointer disabled:opacity-40"
       >
         <span className="inline-flex items-center gap-2">
-          <FileCode2 className="w-4 h-4 text-emerald-400" />
+          <FileCode2 className="w-4 h-4 text-[#3BC6F5]" />
           Download SVG
         </span>
-        <span className="text-xs text-slate-400">Scales to any size</span>
+        <span className="text-xs text-slate-300">Scales to any size</span>
       </button>
     </div>
   );

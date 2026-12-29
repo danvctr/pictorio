@@ -90,16 +90,16 @@ export function ControlPanel({
               type="button"
               disabled={!hasImage || isBusyLoading}
               onClick={onGenerate}
-              className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shadow-lg shadow-sky-500/20"
+              className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-gradient-to-r from-[#3B00C8] to-[#5217e8] hover:from-[#490de0] hover:to-[#6229f5] text-white border border-[#3BC6F5]/35 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shadow-lg shadow-[#3B00C8]/35"
             >
               {hasShapes ? (
                 <>
-                  <RotateCcw className="w-4 h-4" />
+                  <RotateCcw className="w-4 h-4 text-[#3BC6F5]" />
                   Start Over
                 </>
               ) : (
                 <>
-                  <Play className="w-4 h-4 fill-current" />
+                  <Play className="w-4 h-4 fill-current text-[#3BC6F5]" />
                   Create Art
                 </>
               )}
@@ -110,7 +110,7 @@ export function ControlPanel({
             <button
               type="button"
               onClick={onPause}
-              className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-amber-400 hover:bg-amber-300 text-slate-950 transition-colors cursor-pointer"
+              className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-[#E5A002] hover:bg-[#f2ae12] text-surface-950 transition-colors cursor-pointer shadow-lg shadow-[#E5A002]/25"
             >
               <Pause className="w-4 h-4 fill-current" />
               Pause
@@ -122,16 +122,16 @@ export function ControlPanel({
               <button
                 type="button"
                 onClick={onResume}
-                className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 transition-colors cursor-pointer"
+                className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-gradient-to-r from-[#3B00C8] to-[#5217e8] hover:from-[#490de0] hover:to-[#6229f5] text-white border border-[#3BC6F5]/35 transition-all cursor-pointer shadow-lg shadow-[#3B00C8]/35"
               >
-                <Play className="w-4 h-4 fill-current" />
+                <Play className="w-4 h-4 fill-current text-[#3BC6F5]" />
                 Continue
               </button>
               <button
                 type="button"
                 onClick={onGenerate}
                 title="Start over with your current settings"
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-sm font-medium bg-surface-800 hover:bg-surface-700 text-slate-200 border border-surface-700 transition-colors cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
               </button>
@@ -144,7 +144,7 @@ export function ControlPanel({
           <button
             type="button"
             onClick={() => onAddMore(50)}
-            className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-slate-800/90 hover:bg-slate-700 text-sky-300 border border-slate-700/80 transition-colors cursor-pointer"
+            className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-[#3BC6F5]/10 hover:bg-[#3BC6F5]/20 text-[#3BC6F5] border border-[#3BC6F5]/35 transition-colors cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             Add 50 More Shapes
@@ -161,7 +161,7 @@ export function ControlPanel({
           id="shape-mode"
           value={settings.mode}
           onChange={(e) => onChange({ mode: Number(e.target.value) as ShapeMode })}
-          className="w-full rounded-xl bg-slate-900 border border-slate-700/80 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
+          className="w-full rounded-xl bg-surface-950 border border-surface-700 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#3BC6F5]"
         >
           {SHAPE_MODES.map((item) => (
             <option key={item.mode} value={item.mode}>
@@ -197,14 +197,14 @@ export function ControlPanel({
                   cancelEditingCount();
                 }
               }}
-              className="w-20 px-2 py-0.5 rounded-md bg-slate-950 border border-sky-400 font-mono text-right text-sky-200 font-semibold focus:outline-none focus:ring-1 focus:ring-sky-400"
+              className="w-20 px-2 py-0.5 rounded-md bg-surface-950 border border-[#3BC6F5] font-mono text-right text-[#3BC6F5] font-semibold focus:outline-none focus:ring-1 focus:ring-[#3BC6F5]"
             />
           ) : (
             <button
               type="button"
               onClick={startEditingCount}
               title="Click to enter a custom number of shapes (1 to 5000)"
-              className="px-2 py-0.5 -mr-1 rounded-md font-mono text-sky-300 font-semibold hover:bg-sky-500/15 hover:text-sky-200 border border-transparent hover:border-sky-500/30 transition-colors cursor-pointer"
+              className="px-2 py-0.5 -mr-1 rounded-md font-mono text-[#3BC6F5] font-semibold hover:bg-[#3BC6F5]/15 border border-transparent hover:border-[#3BC6F5]/40 transition-colors cursor-pointer"
             >
               {settings.shapeCount}
             </button>
@@ -228,14 +228,14 @@ export function ControlPanel({
       </div>
 
       {/* Collapsible More Options */}
-      <div className="border-t border-slate-800 pt-3">
+      <div className="border-t border-surface-700/70 pt-3">
         <button
           type="button"
           onClick={() => setShowMoreOptions((v) => !v)}
           className="w-full flex items-center justify-between text-xs font-medium text-slate-300 hover:text-white transition-colors cursor-pointer py-1"
         >
           <span className="inline-flex items-center gap-1.5">
-            <SlidersHorizontal className="w-3.5 h-3.5 text-slate-400" />
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[#E5A002]" />
             More Options
           </span>
           {showMoreOptions ? (
@@ -261,8 +261,8 @@ export function ControlPanel({
                     onClick={() => onChange({ workingSize: opt.size })}
                     className={`py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
                       settings.workingSize === opt.size
-                        ? 'bg-sky-500/20 border-sky-400/60 text-sky-200'
-                        : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+                        ? 'bg-[#3B00C8]/35 border-[#3BC6F5]/70 text-[#3BC6F5]'
+                        : 'bg-surface-950 border-surface-700 text-slate-400 hover:text-slate-200'
                     }`}
                   >
                     {opt.label}
@@ -277,7 +277,7 @@ export function ControlPanel({
                 <label htmlFor="shape-alpha" className="font-medium text-slate-300">
                   Shape Strength
                 </label>
-                <span className="font-mono text-sky-300">
+                <span className="font-mono text-[#3BC6F5]">
                   {settings.alpha === 0
                     ? 'Auto'
                     : `${Math.round((settings.alpha / 255) * 100)}%`}
@@ -307,8 +307,8 @@ export function ControlPanel({
                   onClick={() => onChange({ bgMode: 'auto' })}
                   className={`flex-1 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
                     settings.bgMode === 'auto'
-                      ? 'bg-sky-500/20 border-sky-400/60 text-sky-200'
-                      : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+                      ? 'bg-[#3B00C8]/35 border-[#3BC6F5]/70 text-[#3BC6F5]'
+                      : 'bg-surface-950 border-surface-700 text-slate-400 hover:text-slate-200'
                   }`}
                 >
                   Auto
@@ -318,8 +318,8 @@ export function ControlPanel({
                   onClick={() => onChange({ bgMode: 'custom' })}
                   className={`flex-1 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
                     settings.bgMode === 'custom'
-                      ? 'bg-sky-500/20 border-sky-400/60 text-sky-200'
-                      : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+                      ? 'bg-[#3B00C8]/35 border-[#3BC6F5]/70 text-[#3BC6F5]'
+                      : 'bg-surface-950 border-surface-700 text-slate-400 hover:text-slate-200'
                   }`}
                 >
                   Pick Color
@@ -330,7 +330,7 @@ export function ControlPanel({
                     aria-label="Pick a background color"
                     value={settings.bgColor}
                     onChange={(e) => onChange({ bgColor: e.target.value })}
-                    className="w-9 h-8 rounded-lg border border-slate-700 bg-slate-900 cursor-pointer p-0.5"
+                    className="w-9 h-8 rounded-lg border border-surface-700 bg-surface-950 cursor-pointer p-0.5"
                   />
                 )}
               </div>
@@ -342,7 +342,7 @@ export function ControlPanel({
                 <label htmlFor="shape-repeat" className="font-medium text-slate-300">
                   Shapes Added at Once
                 </label>
-                <span className="font-mono text-sky-300">{settings.repeat + 1}</span>
+                <span className="font-mono text-[#3BC6F5]">{settings.repeat + 1}</span>
               </div>
               <input
                 id="shape-repeat"
