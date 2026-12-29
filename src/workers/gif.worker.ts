@@ -45,17 +45,32 @@ self.onmessage = (event: MessageEvent<GifWorkerRequest>) => {
       return;
     }
 
-    // Choose which shape indices produce GIF frames so total frames stay <= maxFrames
-    // while always including frame 0 (background) and the final completed shape.
+    // Choose which shape indices produce GIF frames so total frames stay <= maxFrames.
+    // When there are more shapes than frames, use a gentle ease-in curve so early shapes
+    // appear one-by-one while later fine details progress smoothly to the final frame.
     const totalShapes = shapes.length;
     const frameIndices: number[] = [0];
     if (totalShapes > 0) {
-      const step = Math.max(1, Math.ceil(totalShapes / Math.max(1, maxFrames - 1)));
-      for (let i = step; i < totalShapes; i += step) {
-        frameIndices.push(i);
-      }
-      if (frameIndices[frameIndices.length - 1] !== totalShapes) {
-        frameIndices.push(totalShapes);
+      if (totalShapes <= maxFrames - 1) {
+        for (let i = 1; i <= totalShapes; i++) {
+          frameIndices.push(i);
+        }
+      } else {
+        const steps = maxFrames - 1;
+        let lastIdx = 0;
+        for (let k = 1; k <= steps; k++) {
+          const t = k / steps;
+          const curved = Math.round(totalShapes * Math.pow(t, 1.45));
+          const nextIdx = Math.min(totalShapes, Math.max(lastIdx + 1, curved));
+          if (nextIdx > lastIdx) {
+            frameIndices.push(nextIdx);
+            lastIdx = nextIdx;
+          }
+          if (lastIdx >= totalShapes) break;
+        }
+        if (frameIndices[frameIndices.length - 1] !== totalShapes) {
+          frameIndices.push(totalShapes);
+        }
       }
     }
 

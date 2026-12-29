@@ -214,16 +214,16 @@ export function ControlPanel({
           id="shape-count"
           type="range"
           min={10}
-          max={500}
+          max={3000}
           step={10}
-          value={Math.min(500, Math.max(10, settings.shapeCount))}
+          value={Math.min(3000, Math.max(10, settings.shapeCount))}
           onChange={(e) => onChange({ shapeCount: Number(e.target.value) })}
           className="w-full cursor-pointer"
         />
         <div className="flex justify-between text-[11px] text-slate-500">
           <span>10 (Simple)</span>
-          <span>150 (Balanced)</span>
-          <span>500 (Detailed)</span>
+          <span>1500 (Detailed)</span>
+          <span>3000 (Masterpiece)</span>
         </div>
       </div>
 

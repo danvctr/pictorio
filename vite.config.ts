@@ -8,6 +8,9 @@ export default defineConfig({
   worker: {
     format: 'es',
   },
+  optimizeDeps: {
+    include: ['gifenc'],
+  },
   server: {
     port: 5173,
     strictPort: true,

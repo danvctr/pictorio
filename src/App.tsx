@@ -18,7 +18,8 @@ import { ImageDropzone } from './components/ImageDropzone';
 import { PresetBar } from './components/PresetBar';
 import { ControlPanel } from './components/ControlPanel';
 import { PreviewStage } from './components/PreviewStage';
-import { ExportPanel } from './components/ExportPanel';
+import { ExportPanel, type GifSpeed } from './components/ExportPanel';
+import { HowItWorks } from './components/HowItWorks';
 
 export function App() {
   const [settings, setSettings] = useState<GenerationSettings>(DEFAULT_SETTINGS);
@@ -258,8 +259,14 @@ export function App() {
   );
 
   const handleExportGif = useCallback(
-    (outputWidth: number) => {
+    (outputWidth: number, speed: GifSpeed) => {
       if (!source || !artwork || artwork.shapes.length === 0 || gifEncoding) return;
+
+      const delayBySpeed: Record<GifSpeed, number> = {
+        slow: 240,
+        normal: 140,
+        fast: 80,
+      };
 
       setGifEncoding(true);
       setGifProgress({ current: 0, total: 1 });
@@ -314,9 +321,9 @@ export function App() {
         outputWidth,
         bgColor: artwork.bgColor,
         shapes: artwork.shapes,
-        frameDelayMs: 60,
-        finalHoldMs: 1600,
-        maxFrames: 75,
+        frameDelayMs: delayBySpeed[speed],
+        finalHoldMs: 2500,
+        maxFrames: 90,
       });
     },
     [source, artwork, gifEncoding]
@@ -362,6 +369,10 @@ export function App() {
               onSelectSample={handleSelectSample}
               disabled={status === 'error'}
             />
+
+            <div className="max-w-2xl mx-auto">
+              <HowItWorks />
+            </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -382,6 +393,8 @@ export function App() {
                 targetSteps={targetSteps}
                 elapsedMs={elapsedMs}
               />
+
+              <HowItWorks />
             </div>
 
             {/* Right Sidebar: Controls, Presets & Exports */}

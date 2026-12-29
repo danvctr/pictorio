@@ -4,12 +4,14 @@ import type { ArtworkResult, SourceImage } from '../types/primitive';
 import { downloadSvg } from '../lib/exportSvg';
 import { downloadPng } from '../lib/exportPng';
 
+export type GifSpeed = 'slow' | 'normal' | 'fast';
+
 interface ExportPanelProps {
   source: SourceImage;
   artwork: ArtworkResult;
   gifEncoding: boolean;
   gifProgress: { current: number; total: number } | null;
-  onExportGif: (outputWidth: number) => void;
+  onExportGif: (outputWidth: number, speed: GifSpeed) => void;
 }
 
 export function ExportPanel({
@@ -21,6 +23,7 @@ export function ExportPanel({
 }: ExportPanelProps) {
   const [pngWidth, setPngWidth] = useState<number>(Math.max(1024, source.originalWidth));
   const [gifWidth, setGifWidth] = useState<number>(480);
+  const [gifSpeed, setGifSpeed] = useState<GifSpeed>('normal');
   const [pngBusy, setPngBusy] = useState(false);
 
   const hasShapes = artwork.shapes.length > 0;
@@ -110,10 +113,37 @@ export function ExportPanel({
           </div>
         </div>
 
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs text-slate-400">Speed</span>
+          <div className="flex items-center gap-1">
+            {(
+              [
+                { id: 'slow', label: 'Slow' },
+                { id: 'normal', label: 'Normal' },
+                { id: 'fast', label: 'Fast' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                disabled={gifEncoding}
+                onClick={() => setGifSpeed(opt.id)}
+                className={`px-2 py-0.5 rounded text-[11px] border transition-colors cursor-pointer ${
+                  gifSpeed === opt.id
+                    ? 'bg-fuchsia-500/20 border-fuchsia-400/50 text-fuchsia-200'
+                    : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <button
           type="button"
           disabled={!hasShapes || gifEncoding}
-          onClick={() => onExportGif(gifWidth)}
+          onClick={() => onExportGif(gifWidth, gifSpeed)}
           className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-fuchsia-500/15 hover:bg-fuchsia-500/25 border border-fuchsia-500/35 text-xs font-semibold text-fuchsia-200 transition-colors cursor-pointer disabled:opacity-40"
         >
           {gifEncoding ? (
