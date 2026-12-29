@@ -7,12 +7,12 @@ import {
   type GenerationSettings,
   type GifWorkerResponse,
   type Preset,
-  type PrimitiveWorkerResponse,
   type SourceImage,
 } from './types/primitive';
 import type { SamplePhoto } from './lib/samples';
 import { preprocessImageSource, resizeExistingSource } from './lib/imagePreprocess';
 import { triggerBlobDownload } from './lib/exportSvg';
+import { PrimitivePool } from './lib/primitivePool';
 import { Header } from './components/Header';
 import { ImageDropzone } from './components/ImageDropzone';
 import { PresetBar } from './components/PresetBar';
@@ -39,7 +39,7 @@ export function App() {
   const [gifEncoding, setGifEncoding] = useState(false);
   const [gifProgress, setGifProgress] = useState<{ current: number; total: number } | null>(null);
 
-  const workerRef = useRef<Worker | null>(null);
+  const poolRef = useRef<PrimitivePool | null>(null);
   const gifWorkerRef = useRef<Worker | null>(null);
   const objectUrlRef = useRef<string | null>(null);
 
@@ -62,21 +62,13 @@ export function App() {
     };
   }, [status]);
 
-  // Initialize Primitive WASM Web Worker on mount
+  // Initialize multi-worker PrimitivePool on mount
   useEffect(() => {
-    const worker = new Worker(
-      new URL('./workers/primitive.worker.ts', import.meta.url),
-      { type: 'module' }
-    );
-    workerRef.current = worker;
-
-    worker.onmessage = (event: MessageEvent<PrimitiveWorkerResponse>) => {
-      const msg = event.data;
-      if (msg.type === 'ready') {
+    const pool = new PrimitivePool({
+      onReady: () => {
         setStatus((prev) => (prev === 'loading-wasm' ? 'ready' : prev));
-        return;
-      }
-      if (msg.type === 'initialized') {
+      },
+      onInitialized: (msg) => {
         setArtwork({
           width: msg.width,
           height: msg.height,
@@ -90,50 +82,42 @@ export function App() {
         runStartRef.current = performance.now();
         setElapsedMs(0);
         setStatus('running');
-        return;
-      }
-      if (msg.type === 'step') {
+      },
+      onStep: (msg) => {
         setStepIndex(msg.stepIndex);
         setTargetSteps(msg.targetSteps);
         setArtwork((prev) =>
           prev
             ? {
-              ...prev,
-              shapes: [...prev.shapes, ...msg.shapes],
-              currentScore: msg.score,
-            }
+                ...prev,
+                shapes: [...prev.shapes, ...msg.shapes],
+                currentScore: msg.score,
+              }
             : prev
         );
-        return;
-      }
-      if (msg.type === 'paused') {
+      },
+      onPaused: () => {
         setStatus('paused');
-        return;
-      }
-      if (msg.type === 'completed') {
+      },
+      onCompleted: () => {
         setStatus('completed');
-        return;
-      }
-      if (msg.type === 'stopped') {
-        setStatus('ready');
-        return;
-      }
-      if (msg.type === 'error') {
-        setErrorMessage(msg.message);
+      },
+      onError: () => {
+        setErrorMessage(
+          'Something went wrong while creating your image. Please refresh the page and try again.'
+        );
         setStatus('error');
-      }
-    };
+      },
+    });
 
-    worker.onerror = () => {
-      setErrorMessage('Something went wrong while creating your image. Please refresh the page and try again.');
-      setStatus('error');
-    };
-
-    worker.postMessage({ type: 'load' });
+    poolRef.current = pool;
+    void pool.load().catch(() => {
+      // Handled via onError callback
+    });
 
     return () => {
-      worker.terminate();
-      workerRef.current = null;
+      pool.dispose();
+      poolRef.current = null;
       if (gifWorkerRef.current) {
         gifWorkerRef.current.terminate();
         gifWorkerRef.current = null;
@@ -146,11 +130,11 @@ export function App() {
 
   const startGeneration = useCallback(
     async (src: SourceImage, activeSettings: GenerationSettings) => {
-      const worker = workerRef.current;
-      if (!worker) return;
+      const pool = poolRef.current;
+      if (!pool) return;
       setErrorMessage(null);
 
-      // Re-downscale if working resolution changed since last run
+      // Re-downscale if detail level changed since last run
       let effectiveSource = src;
       const expectedLongest = Math.min(
         Math.max(src.originalWidth, src.originalHeight),
@@ -162,24 +146,18 @@ export function App() {
         setSource(effectiveSource);
       }
 
-      // Copy RGBA buffer so we can transfer ownership cleanly without neutering source.rgba
-      const copy = effectiveSource.rgba.slice().buffer;
       setTargetSteps(activeSettings.shapeCount);
 
-      worker.postMessage(
-        {
-          type: 'start',
-          rgba: copy,
-          width: effectiveSource.workingWidth,
-          height: effectiveSource.workingHeight,
-          bgHex: activeSettings.bgMode === 'custom' ? activeSettings.bgColor : '',
-          mode: activeSettings.mode,
-          targetSteps: activeSettings.shapeCount,
-          alpha: activeSettings.alpha,
-          repeat: activeSettings.repeat,
-        },
-        [copy]
-      );
+      await pool.start({
+        rgba: effectiveSource.rgba,
+        width: effectiveSource.workingWidth,
+        height: effectiveSource.workingHeight,
+        bgHex: activeSettings.bgMode === 'custom' ? activeSettings.bgColor : '',
+        mode: activeSettings.mode,
+        targetSteps: activeSettings.shapeCount,
+        alpha: activeSettings.alpha,
+        repeat: activeSettings.repeat,
+      });
     },
     []
   );
@@ -190,7 +168,6 @@ export function App() {
         setErrorMessage(null);
         const processed = await preprocessImageSource(input, settings.workingSize);
 
-        // Revoke previous blob URL if one existed
         if (objectUrlRef.current && objectUrlRef.current !== processed.previewUrl) {
           URL.revokeObjectURL(objectUrlRef.current);
           objectUrlRef.current = null;
@@ -263,25 +240,19 @@ export function App() {
   }, [source, settings, startGeneration]);
 
   const handlePause = useCallback(() => {
-    workerRef.current?.postMessage({ type: 'pause' });
+    poolRef.current?.pause();
   }, []);
 
   const handleResume = useCallback(() => {
     setStatus('running');
-    workerRef.current?.postMessage({ type: 'resume' });
+    poolRef.current?.resume();
   }, []);
 
   const handleAddMore = useCallback(
     (extraSteps: number) => {
       setTargetSteps((prev) => prev + extraSteps);
       setStatus('running');
-      workerRef.current?.postMessage({
-        type: 'addMore',
-        extraSteps,
-        mode: settings.mode,
-        alpha: settings.alpha,
-        repeat: settings.repeat,
-      });
+      poolRef.current?.addMore(extraSteps, settings.mode, settings.alpha, settings.repeat);
     },
     [settings.mode, settings.alpha, settings.repeat]
   );

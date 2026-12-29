@@ -146,32 +146,84 @@ export type EngineStatus =
   | 'completed'
   | 'error';
 
+export interface SearchStepSpec {
+  stepId: number;
+  mode: ShapeMode;
+  alpha: number;
+  searchCount: number;
+}
+
 export type PrimitiveWorkerRequest =
-  | { type: 'load' }
   | {
-      type: 'start';
+      type: 'load';
+      wasmExecCode: string;
+      wasmModule?: WebAssembly.Module;
+      wasmBytes?: ArrayBuffer;
+    }
+  | {
+      type: 'init';
+      runId: number;
       rgba: ArrayBuffer;
       width: number;
       height: number;
       bgHex: string;
-      mode: ShapeMode;
-      targetSteps: number;
+      seedOffset: number;
+    }
+  | {
+      type: 'search';
+      runId: number;
+      step: SearchStepSpec;
+    }
+  | {
+      type: 'applyBatch';
+      runId: number;
+      appliedJson: string;
+      emitSvg: boolean;
+      nextStep?: SearchStepSpec;
+    }
+  | {
+      type: 'applyWithRepeat';
+      runId: number;
+      shape: string;
       alpha: number;
       repeat: number;
     }
-  | { type: 'pause' }
-  | { type: 'resume' }
-  | { type: 'addMore'; extraSteps: number; mode: ShapeMode; alpha: number; repeat: number }
-  | { type: 'stop' };
+  | { type: 'reset' };
 
 export type PrimitiveWorkerResponse =
   | { type: 'ready' }
-  | { type: 'initialized'; width: number; height: number; bgColor: string; initialScore: number }
-  | { type: 'step'; shapes: string[]; score: number; stepIndex: number; targetSteps: number; totalShapes: number }
-  | { type: 'paused'; stepIndex: number; targetSteps: number }
-  | { type: 'completed'; totalShapes: number; score: number }
-  | { type: 'stopped' }
-  | { type: 'error'; message: string };
+  | {
+      type: 'initialized';
+      runId: number;
+      width: number;
+      height: number;
+      bgColor: string;
+      initialScore: number;
+    }
+  | {
+      type: 'candidate';
+      runId: number;
+      stepId: number;
+      shape: string;
+      alpha: number;
+      energy: number;
+    }
+  | {
+      type: 'applied';
+      runId: number;
+      shapes: string[];
+      score: number;
+      totalShapes: number;
+    }
+  | {
+      type: 'appliedWithRepeat';
+      runId: number;
+      shapes: string[];
+      appliedJson: string;
+      score: number;
+      totalShapes: number;
+    }
+  | { type: 'error'; runId?: number; message: string };
 
 export interface GifWorkerRequest {
   type: 'encode';

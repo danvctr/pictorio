@@ -1,7 +1,6 @@
 import type {
   PrimitiveWorkerRequest,
   PrimitiveWorkerResponse,
-  ShapeMode,
 } from '../types/primitive';
 
 interface GoWasmGlobal {
@@ -14,167 +13,73 @@ interface GoWasmGlobal {
     rgba: Uint8Array,
     width: number,
     height: number,
-    bgHex: string
+    bgHex: string,
+    seedOffset: number
   ) =>
     | { error: string }
     | { width: number; height: number; bgColor: string; initialScore: number };
-  primitiveStep?: (
+  primitiveSearch?: (
     mode: number,
+    alpha: number,
+    searchCount: number
+  ) => { error: string } | { shape: string; alpha: number; energy: number };
+  primitiveApply?: (
+    shapeJSON: string,
     alpha: number,
     repeat: number
   ) =>
     | { error: string }
-    | { shapes: string[]; score: number; totalShapes: number };
+    | { shapes: string[]; appliedJson: string; score: number; totalShapes: number };
+  primitiveApplyBatch?: (
+    appliedJson: string
+  ) => { error: string } | { shapes: string[]; score: number; totalShapes: number };
   primitiveReset?: () => { ok: boolean };
 }
 
 const g = globalThis as unknown as GoWasmGlobal;
-
 let wasmReady = false;
-let wasmLoadingPromise: Promise<void> | null = null;
-
-// Active run state
-let isRunning = false;
-let isPaused = false;
-let currentMode: ShapeMode = 1;
-let currentAlpha = 128;
-let currentRepeat = 0;
-let completedSteps = 0;
-let targetSteps = 0;
-let lastScore = 1;
-let totalShapes = 0;
-let stepTimer: ReturnType<typeof setTimeout> | null = null;
 
 function post(msg: PrimitiveWorkerResponse): void {
   self.postMessage(msg);
 }
 
-function clearStepTimer(): void {
-  if (stepTimer !== null) {
-    clearTimeout(stepTimer);
-    stepTimer = null;
-  }
-}
-
-async function ensureWasmLoaded(): Promise<void> {
-  if (wasmReady) return;
-  if (wasmLoadingPromise) return wasmLoadingPromise;
-
-  wasmLoadingPromise = (async () => {
-    const base = import.meta.env.BASE_URL || '/';
-    const origin = self.location.origin;
-    const wasmExecUrl = new URL(`${base}wasm/wasm_exec.js`, origin).href;
-    const wasmBinaryUrl = new URL(`${base}wasm/primitive.wasm`, origin).href;
-
-    // Load Go's wasm_exec.js into worker global scope (module workers don't support importScripts).
-    if (!g.Go) {
-      const execResp = await fetch(wasmExecUrl);
-      if (!execResp.ok) {
-        throw new Error(`Failed to fetch wasm_exec.js (${execResp.status})`);
-      }
-      const execCode = await execResp.text();
-      new Function(execCode)();
-    }
-
-    if (!g.Go) {
-      throw new Error('Go WebAssembly runtime failed to initialize.');
-    }
-
-    const go = new g.Go();
-
-    const readyPromise = new Promise<void>((resolve) => {
-      g.__onPrimitiveWasmReady = () => resolve();
-    });
-
-    let instance: WebAssembly.Instance;
-    if (typeof WebAssembly.instantiateStreaming === 'function') {
-      try {
-        const resp = await fetch(wasmBinaryUrl);
-        if (!resp.ok) {
-          throw new Error(`Failed to fetch primitive.wasm (${resp.status})`);
-        }
-        const instantiated = await WebAssembly.instantiateStreaming(
-          resp,
-          go.importObject
-        );
-        instance = instantiated.instance;
-      } catch {
-        // Fallback when server doesn't serve application/wasm MIME type.
-        const resp = await fetch(wasmBinaryUrl);
-        if (!resp.ok) {
-          throw new Error(`Failed to fetch primitive.wasm (${resp.status})`);
-        }
-        const bytes = await resp.arrayBuffer();
-        const instantiated = await WebAssembly.instantiate(bytes, go.importObject);
-        instance = instantiated.instance;
-      }
-    } else {
-      const resp = await fetch(wasmBinaryUrl);
-      if (!resp.ok) {
-        throw new Error(`Failed to fetch primitive.wasm (${resp.status})`);
-      }
-      const bytes = await resp.arrayBuffer();
-      const instantiated = await WebAssembly.instantiate(bytes, go.importObject);
-      instance = instantiated.instance;
-    }
-
-    // Start Go main() without awaiting (it blocks in select{} forever).
-    void go.run(instance);
-    await readyPromise;
-
-    wasmReady = true;
+async function initWasm(
+  wasmExecCode: string,
+  wasmModule?: WebAssembly.Module,
+  wasmBytes?: ArrayBuffer
+): Promise<void> {
+  if (wasmReady) {
     post({ type: 'ready' });
-  })().catch((err) => {
-    wasmLoadingPromise = null;
-    throw err;
-  });
-
-  return wasmLoadingPromise;
-}
-
-function scheduleNextStep(): void {
-  clearStepTimer();
-  if (!isRunning || isPaused) return;
-
-  if (completedSteps >= targetSteps) {
-    isRunning = false;
-    post({ type: 'completed', totalShapes, score: lastScore });
     return;
   }
 
-  // Yield to the worker message queue between steps so pause/stop messages process immediately.
-  stepTimer = setTimeout(() => {
-    stepTimer = null;
-    if (!isRunning || isPaused) return;
+  if (!g.Go) {
+    new Function(wasmExecCode)();
+  }
+  if (!g.Go) {
+    throw new Error('Go WebAssembly runtime failed to initialize.');
+  }
 
-    if (!g.primitiveStep) {
-      isRunning = false;
-      post({ type: 'error', message: 'WASM primitiveStep is unavailable.' });
-      return;
-    }
+  const go = new g.Go();
+  const readyPromise = new Promise<void>((resolve) => {
+    g.__onPrimitiveWasmReady = () => resolve();
+  });
 
-    const res = g.primitiveStep(currentMode, currentAlpha, currentRepeat);
-    if ('error' in res) {
-      isRunning = false;
-      post({ type: 'error', message: res.error });
-      return;
-    }
+  let instance: WebAssembly.Instance;
+  if (wasmModule) {
+    instance = await WebAssembly.instantiate(wasmModule, go.importObject);
+  } else if (wasmBytes) {
+    const result = await WebAssembly.instantiate(wasmBytes, go.importObject);
+    instance = result.instance;
+  } else {
+    throw new Error('Missing WebAssembly module or binary bytes.');
+  }
 
-    completedSteps += 1;
-    lastScore = res.score;
-    totalShapes = res.totalShapes;
+  void go.run(instance);
+  await readyPromise;
 
-    post({
-      type: 'step',
-      shapes: res.shapes,
-      score: res.score,
-      stepIndex: completedSteps,
-      targetSteps,
-      totalShapes,
-    });
-
-    scheduleNextStep();
-  }, 0);
+  wasmReady = true;
+  post({ type: 'ready' });
 }
 
 self.onmessage = async (event: MessageEvent<PrimitiveWorkerRequest>) => {
@@ -182,90 +87,138 @@ self.onmessage = async (event: MessageEvent<PrimitiveWorkerRequest>) => {
 
   try {
     if (msg.type === 'load') {
-      await ensureWasmLoaded();
+      await initWasm(msg.wasmExecCode, msg.wasmModule, msg.wasmBytes);
       return;
     }
 
-    if (msg.type === 'start') {
-      await ensureWasmLoaded();
-      clearStepTimer();
-      isRunning = false;
-      isPaused = false;
+    if (!wasmReady) {
+      post({ type: 'error', message: 'Worker is not ready yet.' });
+      return;
+    }
 
+    if (msg.type === 'init') {
       if (!g.primitiveInit) {
-        post({ type: 'error', message: 'WASM primitiveInit is unavailable.' });
+        post({ type: 'error', runId: msg.runId, message: 'primitiveInit unavailable.' });
         return;
       }
-
-      const rgba = new Uint8Array(msg.rgba);
-      const initRes = g.primitiveInit(rgba, msg.width, msg.height, msg.bgHex);
-      if ('error' in initRes) {
-        post({ type: 'error', message: initRes.error });
+      const res = g.primitiveInit(
+        new Uint8Array(msg.rgba),
+        msg.width,
+        msg.height,
+        msg.bgHex,
+        msg.seedOffset
+      );
+      if ('error' in res) {
+        post({ type: 'error', runId: msg.runId, message: res.error });
         return;
       }
-
-      currentMode = msg.mode;
-      currentAlpha = msg.alpha;
-      currentRepeat = msg.repeat;
-      completedSteps = 0;
-      targetSteps = msg.targetSteps;
-      lastScore = initRes.initialScore;
-      totalShapes = 0;
-      isRunning = true;
-      isPaused = false;
-
       post({
         type: 'initialized',
-        width: initRes.width,
-        height: initRes.height,
-        bgColor: initRes.bgColor,
-        initialScore: initRes.initialScore,
+        runId: msg.runId,
+        width: res.width,
+        height: res.height,
+        bgColor: res.bgColor,
+        initialScore: res.initialScore,
       });
-
-      scheduleNextStep();
       return;
     }
 
-    if (msg.type === 'pause') {
-      if (isRunning && !isPaused) {
-        isPaused = true;
-        clearStepTimer();
-        post({ type: 'paused', stepIndex: completedSteps, targetSteps });
+    if (msg.type === 'search') {
+      if (!g.primitiveSearch) {
+        post({ type: 'error', runId: msg.runId, message: 'primitiveSearch unavailable.' });
+        return;
+      }
+      const res = g.primitiveSearch(
+        msg.step.mode,
+        msg.step.alpha,
+        msg.step.searchCount
+      );
+      if ('error' in res) {
+        post({ type: 'error', runId: msg.runId, message: res.error });
+        return;
+      }
+      post({
+        type: 'candidate',
+        runId: msg.runId,
+        stepId: msg.step.stepId,
+        shape: res.shape,
+        alpha: res.alpha,
+        energy: res.energy,
+      });
+      return;
+    }
+
+    if (msg.type === 'applyBatch') {
+      if (!g.primitiveApplyBatch) {
+        post({ type: 'error', runId: msg.runId, message: 'primitiveApplyBatch unavailable.' });
+        return;
+      }
+      const applied = g.primitiveApplyBatch(msg.appliedJson);
+      if ('error' in applied) {
+        post({ type: 'error', runId: msg.runId, message: applied.error });
+        return;
+      }
+      if (msg.emitSvg) {
+        post({
+          type: 'applied',
+          runId: msg.runId,
+          shapes: applied.shapes,
+          score: applied.score,
+          totalShapes: applied.totalShapes,
+        });
+      }
+
+      if (msg.nextStep) {
+        if (!g.primitiveSearch) {
+          post({ type: 'error', runId: msg.runId, message: 'primitiveSearch unavailable.' });
+          return;
+        }
+        const cand = g.primitiveSearch(
+          msg.nextStep.mode,
+          msg.nextStep.alpha,
+          msg.nextStep.searchCount
+        );
+        if ('error' in cand) {
+          post({ type: 'error', runId: msg.runId, message: cand.error });
+          return;
+        }
+        post({
+          type: 'candidate',
+          runId: msg.runId,
+          stepId: msg.nextStep.stepId,
+          shape: cand.shape,
+          alpha: cand.alpha,
+          energy: cand.energy,
+        });
       }
       return;
     }
 
-    if (msg.type === 'resume') {
-      if (isRunning && isPaused) {
-        isPaused = false;
-        scheduleNextStep();
+    if (msg.type === 'applyWithRepeat') {
+      if (!g.primitiveApply) {
+        post({ type: 'error', runId: msg.runId, message: 'primitiveApply unavailable.' });
+        return;
       }
+      const res = g.primitiveApply(msg.shape, msg.alpha, msg.repeat);
+      if ('error' in res) {
+        post({ type: 'error', runId: msg.runId, message: res.error });
+        return;
+      }
+      post({
+        type: 'appliedWithRepeat',
+        runId: msg.runId,
+        shapes: res.shapes,
+        appliedJson: res.appliedJson,
+        score: res.score,
+        totalShapes: res.totalShapes,
+      });
       return;
     }
 
-    if (msg.type === 'addMore') {
-      await ensureWasmLoaded();
-      currentMode = msg.mode;
-      currentAlpha = msg.alpha;
-      currentRepeat = msg.repeat;
-      targetSteps = completedSteps + msg.extraSteps;
-      isRunning = true;
-      isPaused = false;
-      scheduleNextStep();
-      return;
-    }
-
-    if (msg.type === 'stop') {
-      clearStepTimer();
-      isRunning = false;
-      isPaused = false;
+    if (msg.type === 'reset') {
       g.primitiveReset?.();
-      post({ type: 'stopped' });
     }
   } catch (err) {
-    isRunning = false;
-    isPaused = false;
-    clearStepTimer();
     const message = err instanceof Error ? err.message : String(err);
     post({ type: 'error', message });
   }

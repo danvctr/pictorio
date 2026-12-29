@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Play,
   Pause,
@@ -6,7 +6,6 @@ import {
   Plus,
   ChevronDown,
   ChevronUp,
-  AlertTriangle,
   SlidersHorizontal,
 } from 'lucide-react';
 import {
@@ -47,11 +46,39 @@ export function ControlPanel({
   onAddMore,
 }: ControlPanelProps) {
   const [showMoreOptions, setShowMoreOptions] = useState(false);
+  const [editingCount, setEditingCount] = useState(false);
+  const [countDraft, setCountDraft] = useState(String(settings.shapeCount));
+  const countInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (editingCount) {
+      countInputRef.current?.focus();
+      countInputRef.current?.select();
+    }
+  }, [editingCount]);
+
+  const startEditingCount = () => {
+    setCountDraft(String(settings.shapeCount));
+    setEditingCount(true);
+  };
+
+  const commitCountDraft = () => {
+    const parsed = Number.parseInt(countDraft.trim(), 10);
+    if (Number.isFinite(parsed) && parsed >= 1) {
+      const clamped = Math.min(5000, Math.max(1, parsed));
+      onChange({ shapeCount: clamped });
+    }
+    setEditingCount(false);
+  };
+
+  const cancelEditingCount = () => {
+    setCountDraft(String(settings.shapeCount));
+    setEditingCount(false);
+  };
 
   const isRunning = status === 'running';
   const isPaused = status === 'paused';
   const isBusyLoading = status === 'loading-wasm';
-  const heavyWarning = settings.shapeCount > 300 || settings.workingSize >= 512;
 
   return (
     <div className="space-y-5">
@@ -150,7 +177,38 @@ export function ControlPanel({
           <label htmlFor="shape-count" className="font-medium text-slate-300">
             Number of Shapes
           </label>
-          <span className="font-mono text-sky-300 font-semibold">{settings.shapeCount}</span>
+          {editingCount ? (
+            <input
+              ref={countInputRef}
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={5000}
+              aria-label="Custom number of shapes"
+              value={countDraft}
+              onChange={(e) => setCountDraft(e.target.value)}
+              onBlur={commitCountDraft}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  commitCountDraft();
+                } else if (e.key === 'Escape') {
+                  e.preventDefault();
+                  cancelEditingCount();
+                }
+              }}
+              className="w-20 px-2 py-0.5 rounded-md bg-slate-950 border border-sky-400 font-mono text-right text-sky-200 font-semibold focus:outline-none focus:ring-1 focus:ring-sky-400"
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={startEditingCount}
+              title="Click to enter a custom number of shapes (1 to 5000)"
+              className="px-2 py-0.5 -mr-1 rounded-md font-mono text-sky-300 font-semibold hover:bg-sky-500/15 hover:text-sky-200 border border-transparent hover:border-sky-500/30 transition-colors cursor-pointer"
+            >
+              {settings.shapeCount}
+            </button>
+          )}
         </div>
         <input
           id="shape-count"
@@ -158,7 +216,7 @@ export function ControlPanel({
           min={10}
           max={500}
           step={10}
-          value={settings.shapeCount}
+          value={Math.min(500, Math.max(10, settings.shapeCount))}
           onChange={(e) => onChange({ shapeCount: Number(e.target.value) })}
           className="w-full cursor-pointer"
         />
@@ -303,16 +361,6 @@ export function ControlPanel({
           </div>
         )}
       </div>
-
-      {/* Friendly speed note */}
-      {heavyWarning && (
-        <div className="flex items-start gap-2 rounded-xl bg-amber-500/10 border border-amber-500/25 px-3 py-2 text-xs text-amber-200">
-          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
-          <span>
-            Lots of shapes or Max detail will take longer to finish. You can pause and download at any time.
-          </span>
-        </div>
-      )}
     </div>
   );
 }

@@ -25,7 +25,7 @@ export function Header({ status }: HeaderProps) {
         <div className="flex items-center gap-3 text-xs">
           <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-slate-300">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Private — stays on your device</span>
+            <span>Private & Local</span>
           </div>
 
           {status === 'loading-wasm' && (

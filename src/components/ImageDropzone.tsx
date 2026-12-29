@@ -108,7 +108,7 @@ export function ImageDropzone({
           Drop a photo here, or click to choose one
         </h2>
         <p className="text-sm text-slate-400 mt-2 max-w-md mx-auto">
-          Works with JPG, PNG, and WebP photos — or paste one with{' '}
+          Works with JPG, PNG, and WebP photos, or paste one with{' '}
           <kbd className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-xs">Ctrl+V</kbd>.
           Your photo never leaves your device.
         </p>

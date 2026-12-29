@@ -1,6 +1,7 @@
 package main
 
 import (
+	"math"
 	"strings"
 	"testing"
 )
@@ -10,7 +11,6 @@ func makeTestRGBA(w, h int) []byte {
 	for y := 0; y < h; y++ {
 		for x := 0; x < w; x++ {
 			idx := (y*w + x) * 4
-			// Two-tone diagonal pattern so shapes measurably reduce RMSE.
 			if x+y < (w+h)/2 {
 				buf[idx] = 230
 				buf[idx+1] = 60
@@ -32,7 +32,7 @@ func TestEngineInitAndStepImprovesScore(t *testing.T) {
 	rgba := makeTestRGBA(w, h)
 	eng := NewEngine()
 
-	initRes, err := eng.Init(rgba, w, h, "")
+	initRes, err := eng.Init(rgba, w, h, "", 1)
 	if err != nil {
 		t.Fatalf("Init failed: %v", err)
 	}
@@ -45,7 +45,7 @@ func TestEngineInitAndStepImprovesScore(t *testing.T) {
 
 	var lastScore = initRes.InitialScore
 	for i := 0; i < 3; i++ {
-		res, err := eng.Step(1, 128, 0) // Triangles
+		res, err := eng.Step(1, 128, 0)
 		if err != nil {
 			t.Fatalf("Step %d failed: %v", i, err)
 		}
@@ -73,7 +73,7 @@ func TestEngineAllShapeModesAndCustomBg(t *testing.T) {
 	rgba := makeTestRGBA(w, h)
 	eng := NewEngine()
 
-	initRes, err := eng.Init(rgba, w, h, "#112233")
+	initRes, err := eng.Init(rgba, w, h, "#112233", 2)
 	if err != nil {
 		t.Fatalf("Init failed: %v", err)
 	}
@@ -92,6 +92,67 @@ func TestEngineAllShapeModesAndCustomBg(t *testing.T) {
 		for _, svg := range res.Shapes {
 			if !strings.HasPrefix(svg, "<") || (!strings.HasSuffix(svg, "/>") && !strings.HasSuffix(svg, "</g>")) {
 				t.Fatalf("mode %d produced invalid SVG element: %q", mode, svg)
+			}
+		}
+	}
+}
+
+func TestMultiWorkerSearchAndSyncAcrossAllModes(t *testing.T) {
+	w, h := 40, 32
+	rgba := makeTestRGBA(w, h)
+
+	const numWorkers = 4
+	workers := make([]*Engine, numWorkers)
+	for i := 0; i < numWorkers; i++ {
+		workers[i] = NewEngine()
+		if _, err := workers[i].Init(rgba, w, h, "", int64(i+1)); err != nil {
+			t.Fatalf("worker %d init failed: %v", i, err)
+		}
+	}
+
+	// Test every shape mode (0..8) with both repeat=0 and repeat=1
+	for mode := 0; mode <= 8; mode++ {
+		// 1. Every worker searches its slice (16 / 4 = 4 trials each)
+		var best SearchResult
+		for i, eng := range workers {
+			res, err := eng.Search(mode, 128, 4)
+			if err != nil {
+				t.Fatalf("mode %d worker %d search failed: %v", mode, i, err)
+			}
+			if i == 0 || res.Energy < best.Energy {
+				best = res
+			}
+		}
+
+		// 2. Worker 0 commits winner (with repeat=1 on odd modes)
+		repeat := mode % 2
+		leaderRes, err := workers[0].Apply(best.ShapeJSON, best.Alpha, repeat)
+		if err != nil {
+			t.Fatalf("mode %d leader Apply failed: %v", mode, err)
+		}
+		if len(leaderRes.Shapes) < 1 || len(leaderRes.Shapes) > 1+repeat {
+			t.Fatalf("mode %d: expected 1..%d shapes, got %d", mode, 1+repeat, len(leaderRes.Shapes))
+		}
+		if len(leaderRes.Applied) != len(leaderRes.Shapes) {
+			t.Fatalf("mode %d: Applied len (%d) != Shapes len (%d)", mode, len(leaderRes.Applied), len(leaderRes.Shapes))
+		}
+
+		// 3. Peer workers sync via ApplyBatch and must reach identical score & SVG
+		for i := 1; i < numWorkers; i++ {
+			peerRes, err := workers[i].ApplyBatch(leaderRes.Applied)
+			if err != nil {
+				t.Fatalf("mode %d peer %d ApplyBatch failed: %v", mode, i, err)
+			}
+			if math.Abs(peerRes.Score-leaderRes.Score) > 1e-9 {
+				t.Fatalf("mode %d peer %d score mismatch: got %f, want %f", mode, i, peerRes.Score, leaderRes.Score)
+			}
+			if len(peerRes.Shapes) != len(leaderRes.Shapes) {
+				t.Fatalf("mode %d peer %d shape count mismatch", mode, i)
+			}
+			for j := range leaderRes.Shapes {
+				if peerRes.Shapes[j] != leaderRes.Shapes[j] {
+					t.Fatalf("mode %d peer %d svg[%d] mismatch:\n got: %s\nwant: %s", mode, i, j, peerRes.Shapes[j], leaderRes.Shapes[j])
+				}
 			}
 		}
 	}

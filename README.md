@@ -1,6 +1,6 @@
 # Pictorio
 
-**Pictorio** is a 100% client-side, zero-cost web studio that transforms photos into geometric primitive art (triangles, circles, ellipses, rectangles, polygons, and Bézier curves). It compiles Michael Fogleman's Go [`primitive`](https://github.com/fogleman/primitive) engine to WebAssembly and runs it inside a browser Web Worker—no backend server, no uploads leaving your device, and **\$0/month** static hosting on GitHub Pages (`danv.tech/pictorio`).
+**Pictorio** is a 100% client-side, zero-cost web studio that transforms photos into geometric primitive art (triangles, circles, ellipses, rectangles, polygons, and Bézier curves). It compiles Michael Fogleman's Go [`primitive`](https://github.com/fogleman/primitive) engine to WebAssembly and runs it inside a browser Web Worker, with no backend server, no uploads leaving your device, and **$0/month** static hosting on GitHub Pages (`danv.tech/pictorio`).
 
 ## Features
 
@@ -9,9 +9,9 @@
 - **1-Click Sample Photos & Style Presets:** Try Low-Poly Triangles, Impressionist Circles, Abstract Mixed, Stained Glass, or Modernist Blocks immediately.
 - **Before / After Split Comparison Slider:** Drag to compare the geometric reconstruction against the original photo.
 - **Instant Client-Side Exports:**
-  - **SVG** — crisp infinite-resolution vector file
-  - **PNG** — arbitrary output width (Original, 1024px, 2048px, 4K)
-  - **Animated GIF** — shape-by-shape timelapse encoded off-thread with `gifenc`
+  - **SVG:** crisp infinite-resolution vector file
+  - **PNG:** arbitrary output width (Original, 1024px, 2048px, 4K)
+  - **Animated GIF:** shape-by-shape timelapse encoded off-thread with `gifenc`
 
 ## Local Development (Podman)
 
@@ -49,4 +49,4 @@ make shell      # Open an interactive bash shell inside the dev container
 
 ## License
 
-MIT — see [LICENSE](./LICENSE) and [THIRD_PARTY_LICENSES.md](./THIRD_PARTY_LICENSES.md).
+MIT. See [LICENSE](./LICENSE) and [THIRD_PARTY_LICENSES.md](./THIRD_PARTY_LICENSES.md).
