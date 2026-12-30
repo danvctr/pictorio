@@ -1,10 +1,13 @@
-import type {
-  PrimitiveWorkerRequest,
-  PrimitiveWorkerResponse,
-  ShapeMode,
+import {
+  computeFitnessPct,
+  type PrimitiveWorkerRequest,
+  type PrimitiveWorkerResponse,
+  type ShapeMode,
+  type StopMode,
 } from '../types/primitive';
 
 const TOTAL_TRIALS_PER_STEP = 16;
+const SWEET_SPOT_MAX_SHAPES = 3000;
 
 export interface PrimitivePoolCallbacks {
   onReady: (workerCount: number) => void;
@@ -31,7 +34,9 @@ export interface StartRunParams {
   height: number;
   bgHex: string;
   mode: ShapeMode;
+  stopMode: StopMode;
   targetShapes: number;
+  targetFitness: number;
   alpha: number;
   repeat: number;
 }
@@ -68,9 +73,12 @@ export class PrimitivePool {
   // Active generation run state
   private runId = 0;
   private mode: ShapeMode = 1;
+  private stopMode: StopMode = 'fixed';
   private alpha = 128;
   private repeat = 0;
   private targetShapes = 0;
+  private targetFitness = 68;
+  private initialScore = 1;
   private activeStepId = 0;
   private totalShapes = 0;
   private lastScore = 1;
@@ -210,9 +218,13 @@ export class PrimitivePool {
     const currentRunId = this.runId;
 
     this.mode = params.mode;
+    this.stopMode = params.stopMode;
     this.alpha = params.alpha;
     this.repeat = params.repeat;
-    this.targetShapes = params.targetShapes;
+    this.targetShapes =
+      params.stopMode === 'sweet-spot' ? SWEET_SPOT_MAX_SHAPES : params.targetShapes;
+    this.targetFitness = params.targetFitness;
+    this.initialScore = 1;
     this.activeStepId = 0;
     this.totalShapes = 0;
     this.lastScore = 1;
@@ -254,6 +266,7 @@ export class PrimitivePool {
   public addMore(extraShapes: number, mode: ShapeMode, alpha: number, repeat: number): void {
     if (!this.isLoaded || this.disposed) return;
     this.mode = mode;
+    this.stopMode = 'fixed';
     this.alpha = alpha;
     this.repeat = repeat;
     this.targetShapes = this.totalShapes + extraShapes;
@@ -279,8 +292,16 @@ export class PrimitivePool {
     return Math.max(1, workerIndex < rem ? base + 1 : base);
   }
 
+  private hasReachedGoal(totalShapes: number, score: number): boolean {
+    if (totalShapes >= this.targetShapes) return true;
+    if (this.stopMode === 'sweet-spot' && totalShapes > 0) {
+      return computeFitnessPct(this.initialScore, score) >= this.targetFitness;
+    }
+    return false;
+  }
+
   private dispatchSearchOnly(): void {
-    if (this.totalShapes >= this.targetShapes) {
+    if (this.hasReachedGoal(this.totalShapes, this.lastScore)) {
       this.isRunning = false;
       this.callbacks.onCompleted({
         totalShapes: this.totalShapes,
@@ -342,6 +363,7 @@ export class PrimitivePool {
         };
       }
       if (this.initCount === this.workers.length && this.initMetadata) {
+        this.initialScore = this.initMetadata.initialScore;
         this.lastScore = this.initMetadata.initialScore;
         this.callbacks.onInitialized(this.initMetadata);
         this.dispatchSearchOnly();
@@ -393,7 +415,7 @@ export class PrimitivePool {
         const nextStepWillRun =
           this.isRunning &&
           !this.pauseRequested &&
-          this.totalShapes + 1 < this.targetShapes;
+          !this.hasReachedGoal(this.totalShapes + 1, winner.energy);
 
         if (nextStepWillRun) {
           this.activeStepId += 1;
@@ -431,7 +453,7 @@ export class PrimitivePool {
         targetShapes: this.targetShapes,
       });
 
-      if (this.totalShapes >= this.targetShapes) {
+      if (this.hasReachedGoal(this.totalShapes, this.lastScore)) {
         this.isRunning = false;
         this.isPaused = false;
         this.pauseRequested = false;
@@ -458,7 +480,7 @@ export class PrimitivePool {
         targetShapes: this.targetShapes,
       });
 
-      const finished = this.totalShapes >= this.targetShapes;
+      const finished = this.hasReachedGoal(this.totalShapes, this.lastScore);
       const shouldPause = !finished && this.pauseRequested;
       const nextStepWillRun = this.isRunning && !finished && !shouldPause;
 

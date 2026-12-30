@@ -1,12 +1,20 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Columns2, Eye, Layers, Clock, Gauge } from 'lucide-react';
-import type { ArtworkResult, EngineStatus, SourceImage } from '../types/primitive';
+import {
+  computeFitnessPct,
+  type ArtworkResult,
+  type EngineStatus,
+  type SourceImage,
+  type StopMode,
+} from '../types/primitive';
 
 interface PreviewStageProps {
   source: SourceImage;
   artwork: ArtworkResult | null;
   status: EngineStatus;
+  stopMode: StopMode;
   targetShapes: number;
+  targetFitness: number;
   elapsedMs: number;
 }
 
@@ -22,7 +30,9 @@ export function PreviewStage({
   source,
   artwork,
   status,
+  stopMode,
   targetShapes,
+  targetFitness,
   elapsedMs,
 }: PreviewStageProps) {
   const [compareMode, setCompareMode] = useState(false);
@@ -57,14 +67,26 @@ export function PreviewStage({
 
   const shapeCount = artwork ? artwork.shapes.length : 0;
 
+  const currentFitness = useMemo(() => {
+    if (!artwork || artwork.shapes.length === 0) return 0;
+    return computeFitnessPct(artwork.initialScore, artwork.currentScore);
+  }, [artwork]);
+
   const progressPct =
-    targetShapes > 0 ? Math.min(100, Math.round((shapeCount / targetShapes) * 100)) : 0;
+    stopMode === 'sweet-spot'
+      ? targetFitness > 0
+        ? Math.min(100, Math.round((currentFitness / targetFitness) * 100))
+        : 0
+      : targetShapes > 0
+        ? Math.min(100, Math.round((shapeCount / targetShapes) * 100))
+        : 0;
 
   const etaMs = useMemo(() => {
+    if (stopMode === 'sweet-spot') return null;
     if (status !== 'running' || shapeCount <= 0 || shapeCount >= targetShapes) return null;
     const perShape = elapsedMs / shapeCount;
     return perShape * (targetShapes - shapeCount);
-  }, [status, shapeCount, targetShapes, elapsedMs]);
+  }, [stopMode, status, shapeCount, targetShapes, elapsedMs]);
 
   const shapesPerSec = useMemo(() => {
     if (status !== 'running' || shapeCount <= 0 || elapsedMs < 250) return null;
@@ -212,8 +234,23 @@ export function PreviewStage({
           <div className="flex items-center gap-3 text-slate-200">
             <span className="inline-flex items-center gap-1.5 font-medium">
               <Layers className="w-3.5 h-3.5 text-[#3BC6F5]" />
-              {shapeCount} of {targetShapes} {targetShapes === 1 ? 'shape' : 'shapes'} drawn
+              {stopMode === 'sweet-spot' ? (
+                <>
+                  {shapeCount} {shapeCount === 1 ? 'shape' : 'shapes'} drawn
+                </>
+              ) : (
+                <>
+                  {shapeCount} of {targetShapes} {targetShapes === 1 ? 'shape' : 'shapes'} drawn
+                </>
+              )}
             </span>
+            {stopMode === 'sweet-spot' && shapeCount > 0 && (
+              <span className="text-slate-300 font-mono">
+                Match{' '}
+                <strong className="text-[#E5A002]">{currentFitness.toFixed(1)}%</strong>
+                <span className="text-slate-500"> / {targetFitness}%</span>
+              </span>
+            )}
             {shapesPerSec !== null && (
               <span className="inline-flex items-center gap-1 text-slate-400 font-mono">
                 <Gauge className="w-3.5 h-3.5 text-[#E5A002]" />

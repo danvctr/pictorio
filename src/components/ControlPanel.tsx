@@ -50,12 +50,23 @@ export function ControlPanel({
   const [countDraft, setCountDraft] = useState(String(settings.shapeCount));
   const countInputRef = useRef<HTMLInputElement | null>(null);
 
+  const [editingFitness, setEditingFitness] = useState(false);
+  const [fitnessDraft, setFitnessDraft] = useState(String(settings.targetFitness));
+  const fitnessInputRef = useRef<HTMLInputElement | null>(null);
+
   useEffect(() => {
     if (editingCount) {
       countInputRef.current?.focus();
       countInputRef.current?.select();
     }
   }, [editingCount]);
+
+  useEffect(() => {
+    if (editingFitness) {
+      fitnessInputRef.current?.focus();
+      fitnessInputRef.current?.select();
+    }
+  }, [editingFitness]);
 
   const startEditingCount = () => {
     setCountDraft(String(settings.shapeCount));
@@ -74,6 +85,25 @@ export function ControlPanel({
   const cancelEditingCount = () => {
     setCountDraft(String(settings.shapeCount));
     setEditingCount(false);
+  };
+
+  const startEditingFitness = () => {
+    setFitnessDraft(String(settings.targetFitness));
+    setEditingFitness(true);
+  };
+
+  const commitFitnessDraft = () => {
+    const parsed = Number.parseInt(fitnessDraft.trim(), 10);
+    if (Number.isFinite(parsed) && parsed >= 1) {
+      const clamped = Math.min(99, Math.max(10, parsed));
+      onChange({ targetFitness: clamped });
+    }
+    setEditingFitness(false);
+  };
+
+  const cancelEditingFitness = () => {
+    setFitnessDraft(String(settings.targetFitness));
+    setEditingFitness(false);
   };
 
   const isRunning = status === 'running';
@@ -171,60 +201,147 @@ export function ControlPanel({
         </select>
       </div>
 
-      {/* Number of Shapes */}
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between text-xs">
-          <label htmlFor="shape-count" className="font-medium text-slate-300">
-            Number of Shapes
-          </label>
-          {editingCount ? (
+      {/* Stopping Mode: Fixed Shapes vs Sweet Spot */}
+      <div className="space-y-3">
+        <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-surface-950 border border-surface-700/80">
+          <button
+            type="button"
+            onClick={() => onChange({ stopMode: 'fixed' })}
+            className={`py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+              settings.stopMode === 'fixed'
+                ? 'bg-[#3B00C8]/45 text-[#3BC6F5] border border-[#3BC6F5]/50 shadow-sm'
+                : 'text-slate-400 hover:text-slate-200 border border-transparent'
+            }`}
+          >
+            Fixed Shapes
+          </button>
+          <button
+            type="button"
+            onClick={() => onChange({ stopMode: 'sweet-spot' })}
+            className={`py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+              settings.stopMode === 'sweet-spot'
+                ? 'bg-[#3B00C8]/45 text-[#E5A002] border border-[#E5A002]/50 shadow-sm'
+                : 'text-slate-400 hover:text-slate-200 border border-transparent'
+            }`}
+          >
+            Sweet Spot
+          </button>
+        </div>
+
+        {settings.stopMode === 'fixed' ? (
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-xs">
+              <label htmlFor="shape-count" className="font-medium text-slate-300">
+                Number of Shapes
+              </label>
+              {editingCount ? (
+                <input
+                  ref={countInputRef}
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={5000}
+                  aria-label="Custom number of shapes"
+                  value={countDraft}
+                  onChange={(e) => setCountDraft(e.target.value)}
+                  onBlur={commitCountDraft}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      commitCountDraft();
+                    } else if (e.key === 'Escape') {
+                      e.preventDefault();
+                      cancelEditingCount();
+                    }
+                  }}
+                  className="w-20 px-2 py-0.5 rounded-md bg-surface-950 border border-[#3BC6F5] font-mono text-right text-[#3BC6F5] font-semibold focus:outline-none focus:ring-1 focus:ring-[#3BC6F5]"
+                />
+              ) : (
+                <button
+                  type="button"
+                  onClick={startEditingCount}
+                  title="Click to enter a custom number of shapes (1 to 5000)"
+                  className="px-2 py-0.5 -mr-1 rounded-md font-mono text-[#3BC6F5] font-semibold hover:bg-[#3BC6F5]/15 border border-transparent hover:border-[#3BC6F5]/40 transition-colors cursor-pointer"
+                >
+                  {settings.shapeCount}
+                </button>
+              )}
+            </div>
             <input
-              ref={countInputRef}
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={5000}
-              aria-label="Custom number of shapes"
-              value={countDraft}
-              onChange={(e) => setCountDraft(e.target.value)}
-              onBlur={commitCountDraft}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  commitCountDraft();
-                } else if (e.key === 'Escape') {
-                  e.preventDefault();
-                  cancelEditingCount();
-                }
-              }}
-              className="w-20 px-2 py-0.5 rounded-md bg-surface-950 border border-[#3BC6F5] font-mono text-right text-[#3BC6F5] font-semibold focus:outline-none focus:ring-1 focus:ring-[#3BC6F5]"
+              id="shape-count"
+              type="range"
+              min={10}
+              max={3000}
+              step={10}
+              value={Math.min(3000, Math.max(10, settings.shapeCount))}
+              onChange={(e) => onChange({ shapeCount: Number(e.target.value) })}
+              className="w-full cursor-pointer"
             />
-          ) : (
-            <button
-              type="button"
-              onClick={startEditingCount}
-              title="Click to enter a custom number of shapes (1 to 5000)"
-              className="px-2 py-0.5 -mr-1 rounded-md font-mono text-[#3BC6F5] font-semibold hover:bg-[#3BC6F5]/15 border border-transparent hover:border-[#3BC6F5]/40 transition-colors cursor-pointer"
-            >
-              {settings.shapeCount}
-            </button>
-          )}
-        </div>
-        <input
-          id="shape-count"
-          type="range"
-          min={10}
-          max={3000}
-          step={10}
-          value={Math.min(3000, Math.max(10, settings.shapeCount))}
-          onChange={(e) => onChange({ shapeCount: Number(e.target.value) })}
-          className="w-full cursor-pointer"
-        />
-        <div className="flex justify-between text-[11px] text-slate-500">
-          <span>10 (Simple)</span>
-          <span>1500 (Detailed)</span>
-          <span>3000 (Masterpiece)</span>
-        </div>
+            <div className="flex justify-between text-[11px] text-slate-500">
+              <span>10 (Simple)</span>
+              <span>1500 (Detailed)</span>
+              <span>3000 (Masterpiece)</span>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-xs">
+              <label htmlFor="target-fitness" className="font-medium text-slate-300">
+                Target Match
+              </label>
+              {editingFitness ? (
+                <input
+                  ref={fitnessInputRef}
+                  type="number"
+                  inputMode="numeric"
+                  min={10}
+                  max={99}
+                  aria-label="Custom target match percentage"
+                  value={fitnessDraft}
+                  onChange={(e) => setFitnessDraft(e.target.value)}
+                  onBlur={commitFitnessDraft}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      commitFitnessDraft();
+                    } else if (e.key === 'Escape') {
+                      e.preventDefault();
+                      cancelEditingFitness();
+                    }
+                  }}
+                  className="w-20 px-2 py-0.5 rounded-md bg-surface-950 border border-[#E5A002] font-mono text-right text-[#E5A002] font-semibold focus:outline-none focus:ring-1 focus:ring-[#E5A002]"
+                />
+              ) : (
+                <button
+                  type="button"
+                  onClick={startEditingFitness}
+                  title="Click to enter a custom match target (10% to 99%)"
+                  className="px-2 py-0.5 -mr-1 rounded-md font-mono text-[#E5A002] font-semibold hover:bg-[#E5A002]/15 border border-transparent hover:border-[#E5A002]/40 transition-colors cursor-pointer"
+                >
+                  {settings.targetFitness}%
+                </button>
+              )}
+            </div>
+            <input
+              id="target-fitness"
+              type="range"
+              min={40}
+              max={90}
+              step={1}
+              value={Math.min(90, Math.max(40, settings.targetFitness))}
+              onChange={(e) => onChange({ targetFitness: Number(e.target.value) })}
+              className="w-full cursor-pointer"
+            />
+            <div className="flex justify-between text-[11px] text-slate-500">
+              <span>40% (Loose)</span>
+              <span>68% (Sweet Spot)</span>
+              <span>90% (Ultra)</span>
+            </div>
+            <p className="text-[11px] text-slate-400 pt-0.5">
+              Stops automatically when your artwork hits this match target (up to 3,000 shapes).
+            </p>
+          </div>
+        )}
       </div>
 
       {/* Collapsible More Options */}

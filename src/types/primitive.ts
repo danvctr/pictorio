@@ -28,14 +28,24 @@ export const SHAPE_MODES: ShapeModeInfo[] = [
   { mode: ShapeMode.Beziers, label: 'Curved Lines', shortLabel: 'Curves' },
 ];
 
+export type StopMode = 'fixed' | 'sweet-spot';
+
 export interface GenerationSettings {
   mode: ShapeMode;
+  stopMode: StopMode;
   shapeCount: number;
+  targetFitness: number; // 10-99 (% error reduction for Sweet Spot mode)
   alpha: number; // 0 = auto, 1-255 fixed opacity
   workingSize: number; // 128 | 256 | 384 | 512
   bgMode: 'auto' | 'custom';
   bgColor: string;
   repeat: number; // extra shapes per iteration (0-5)
+}
+
+export function computeFitnessPct(initialScore: number, currentScore: number): number {
+  if (initialScore <= 0) return 100;
+  const pct = (1 - currentScore / initialScore) * 100;
+  return Math.max(0, Math.min(100, pct));
 }
 
 export interface Preset {
@@ -111,7 +121,9 @@ export const PRESETS: Preset[] = [
 
 export const DEFAULT_SETTINGS: GenerationSettings = {
   mode: ShapeMode.Triangle,
+  stopMode: 'fixed',
   shapeCount: 150,
+  targetFitness: 68,
   alpha: 128,
   workingSize: 256,
   bgMode: 'auto',

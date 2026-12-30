@@ -28,7 +28,9 @@ export function App() {
 
   const [source, setSource] = useState<SourceImage | null>(null);
   const [artwork, setArtwork] = useState<ArtworkResult | null>(null);
+  const [activeStopMode, setActiveStopMode] = useState(DEFAULT_SETTINGS.stopMode);
   const [targetShapes, setTargetShapes] = useState(DEFAULT_SETTINGS.shapeCount);
+  const [activeTargetFitness, setActiveTargetFitness] = useState(DEFAULT_SETTINGS.targetFitness);
 
   // Elapsed timer tracking (pauses cleanly when paused/completed)
   const [elapsedMs, setElapsedMs] = useState(0);
@@ -144,7 +146,9 @@ export function App() {
         setSource(effectiveSource);
       }
 
+      setActiveStopMode(activeSettings.stopMode);
       setTargetShapes(activeSettings.shapeCount);
+      setActiveTargetFitness(activeSettings.targetFitness);
 
       await pool.start({
         rgba: effectiveSource.rgba,
@@ -152,7 +156,9 @@ export function App() {
         height: effectiveSource.workingHeight,
         bgHex: activeSettings.bgMode === 'custom' ? activeSettings.bgColor : '',
         mode: activeSettings.mode,
+        stopMode: activeSettings.stopMode,
         targetShapes: activeSettings.shapeCount,
+        targetFitness: activeSettings.targetFitness,
         alpha: activeSettings.alpha,
         repeat: activeSettings.repeat,
       });
@@ -248,6 +254,7 @@ export function App() {
 
   const handleAddMore = useCallback(
     (extraShapes: number) => {
+      setActiveStopMode('fixed');
       setTargetShapes((prev) => (artwork ? artwork.shapes.length + extraShapes : prev + extraShapes));
       setStatus('running');
       poolRef.current?.addMore(extraShapes, settings.mode, settings.alpha, settings.repeat);
@@ -386,7 +393,9 @@ export function App() {
                 source={source}
                 artwork={artwork}
                 status={status}
+                stopMode={activeStopMode}
                 targetShapes={targetShapes}
+                targetFitness={activeTargetFitness}
                 elapsedMs={elapsedMs}
               />
 
