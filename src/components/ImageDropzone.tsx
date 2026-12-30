@@ -127,6 +127,8 @@ export function ImageDropzone({
               key={sample.id}
               type="button"
               disabled={disabled}
+              title={`Try ${sample.label}`}
+              aria-label={`Try ${sample.label}`}
               onClick={() => onSelectSample(sample)}
               className="group relative rounded-xl overflow-hidden border border-surface-700 hover:border-[#3BC6F5] bg-surface-900 aspect-[4/3] transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#3BC6F5] disabled:opacity-50"
             >
@@ -135,11 +137,6 @@ export function ImageDropzone({
                 alt={sample.label}
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
               />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-surface-950/95 via-surface-950/55 to-transparent px-2.5 py-2 text-left">
-                <span className="text-xs font-medium text-white group-hover:text-[#3BC6F5] transition-colors">
-                  {sample.label}
-                </span>
-              </div>
             </button>
           ))}
         </div>

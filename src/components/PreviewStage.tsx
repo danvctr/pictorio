@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Columns2, Eye, Layers, Clock } from 'lucide-react';
+import { Columns2, Eye, Layers, Clock, Gauge } from 'lucide-react';
 import type { ArtworkResult, EngineStatus, SourceImage } from '../types/primitive';
 
 interface PreviewStageProps {
@@ -65,6 +65,11 @@ export function PreviewStage({
     const perShape = elapsedMs / shapeCount;
     return perShape * (targetShapes - shapeCount);
   }, [status, shapeCount, targetShapes, elapsedMs]);
+
+  const shapesPerSec = useMemo(() => {
+    if (status !== 'running' || shapeCount <= 0 || elapsedMs < 250) return null;
+    return (shapeCount / (elapsedMs / 1000)).toFixed(1);
+  }, [status, shapeCount, elapsedMs]);
 
   const innerSvgMarkup = useMemo(() => {
     if (!artwork) return '';
@@ -209,6 +214,12 @@ export function PreviewStage({
               <Layers className="w-3.5 h-3.5 text-[#3BC6F5]" />
               {shapeCount} of {targetShapes} {targetShapes === 1 ? 'shape' : 'shapes'} drawn
             </span>
+            {shapesPerSec !== null && (
+              <span className="inline-flex items-center gap-1 text-slate-400 font-mono">
+                <Gauge className="w-3.5 h-3.5 text-[#E5A002]" />
+                {shapesPerSec} shapes/sec
+              </span>
+            )}
           </div>
 
           <div className="flex items-center gap-3 text-slate-400">
