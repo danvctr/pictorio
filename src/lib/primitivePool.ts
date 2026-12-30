@@ -5,6 +5,7 @@ import {
   type ShapeMode,
   type StopMode,
 } from '../types/primitive';
+import type { PoolRunMetrics } from './metricsLogger';
 
 const TOTAL_TRIALS_PER_STEP = 16;
 const SWEET_SPOT_MAX_SHAPES = 3000;
@@ -24,7 +25,7 @@ export interface PrimitivePoolCallbacks {
     targetShapes: number;
   }) => void;
   onPaused: () => void;
-  onCompleted: (data: { totalShapes: number; score: number }) => void;
+  onCompleted: (data: { totalShapes: number; score: number; metrics: PoolRunMetrics }) => void;
   onError: (message: string) => void;
 }
 
@@ -85,6 +86,15 @@ export class PrimitivePool {
   private isRunning = false;
   private isPaused = false;
   private pauseRequested = false;
+
+  // High-resolution run metrics
+  private initStartedAt = 0;
+  private initDurationMs = 0;
+  private activeSegmentStart: number | null = null;
+  private accumulatedActiveMs = 0;
+  private stepStartedAt = 0;
+  private stepDurationsMs: number[] = [];
+  private initialEstimateMs: number | null = null;
 
   // Per-phase synchronization buffers
   private readyCount = 0;
@@ -235,6 +245,15 @@ export class PrimitivePool {
     this.initMetadata = null;
     this.stepCandidates = [];
 
+    // Reset metrics for this run
+    this.initStartedAt = performance.now();
+    this.initDurationMs = 0;
+    this.activeSegmentStart = null;
+    this.accumulatedActiveMs = 0;
+    this.stepStartedAt = 0;
+    this.stepDurationsMs = [];
+    this.initialEstimateMs = null;
+
     const baseSeed = Date.now();
     for (let i = 0; i < this.workers.length; i++) {
       const bufCopy = params.rgba.slice().buffer;
@@ -260,6 +279,7 @@ export class PrimitivePool {
     if (!this.isRunning || !this.isPaused) return;
     this.isPaused = false;
     this.pauseRequested = false;
+    this.activeSegmentStart = performance.now();
     this.dispatchSearchOnly();
   }
 
@@ -273,6 +293,7 @@ export class PrimitivePool {
     this.isRunning = true;
     this.isPaused = false;
     this.pauseRequested = false;
+    this.activeSegmentStart = performance.now();
     this.dispatchSearchOnly();
   }
 
@@ -292,6 +313,56 @@ export class PrimitivePool {
     return Math.max(1, workerIndex < rem ? base + 1 : base);
   }
 
+  private getActiveGenMs(): number {
+    if (this.activeSegmentStart !== null) {
+      return this.accumulatedActiveMs + (performance.now() - this.activeSegmentStart);
+    }
+    return this.accumulatedActiveMs;
+  }
+
+  private pauseActiveTimer(): void {
+    if (this.activeSegmentStart !== null) {
+      this.accumulatedActiveMs += performance.now() - this.activeSegmentStart;
+      this.activeSegmentStart = null;
+    }
+  }
+
+  private recordStepFinished(): void {
+    const now = performance.now();
+    if (this.stepStartedAt > 0) {
+      this.stepDurationsMs.push(now - this.stepStartedAt);
+    }
+    // Capture initial estimated total duration once warmup settles (~10% or >=5 shapes)
+    if (
+      this.initialEstimateMs === null &&
+      this.stopMode === 'fixed' &&
+      this.totalShapes > 0
+    ) {
+      const sampleThreshold = Math.min(this.targetShapes, Math.max(5, Math.ceil(this.targetShapes * 0.1)));
+      if (this.totalShapes >= sampleThreshold) {
+        const activeMs = this.getActiveGenMs();
+        this.initialEstimateMs = (activeMs / this.totalShapes) * this.targetShapes;
+      }
+    }
+  }
+
+  private buildMetrics(): PoolRunMetrics {
+    return {
+      workerCount: this.workers.length,
+      initDurationMs: this.initDurationMs,
+      activeGenMs: this.getActiveGenMs(),
+      stepCount: this.stepDurationsMs.length,
+      totalShapes: this.totalShapes,
+      targetShapes: this.targetShapes,
+      stopMode: this.stopMode,
+      targetFitness: this.targetFitness,
+      initialScore: this.initialScore,
+      finalScore: this.lastScore,
+      initialEstimateMs: this.initialEstimateMs,
+      stepDurationsMs: [...this.stepDurationsMs],
+    };
+  }
+
   private hasReachedGoal(totalShapes: number, score: number): boolean {
     if (totalShapes >= this.targetShapes) return true;
     if (this.stopMode === 'sweet-spot' && totalShapes > 0) {
@@ -302,16 +373,19 @@ export class PrimitivePool {
 
   private dispatchSearchOnly(): void {
     if (this.hasReachedGoal(this.totalShapes, this.lastScore)) {
+      this.pauseActiveTimer();
       this.isRunning = false;
       this.callbacks.onCompleted({
         totalShapes: this.totalShapes,
         score: this.lastScore,
+        metrics: this.buildMetrics(),
       });
       return;
     }
 
     this.activeStepId += 1;
     this.stepCandidates = [];
+    this.stepStartedAt = performance.now();
 
     for (let i = 0; i < this.workers.length; i++) {
       const req: PrimitiveWorkerRequest = {
@@ -363,6 +437,8 @@ export class PrimitivePool {
         };
       }
       if (this.initCount === this.workers.length && this.initMetadata) {
+        this.initDurationMs = performance.now() - this.initStartedAt;
+        this.activeSegmentStart = performance.now();
         this.initialScore = this.initMetadata.initialScore;
         this.lastScore = this.initMetadata.initialScore;
         this.callbacks.onInitialized(this.initMetadata);
@@ -445,6 +521,8 @@ export class PrimitivePool {
     if (msg.type === 'applied') {
       this.lastScore = msg.score;
       this.totalShapes = msg.totalShapes;
+      this.recordStepFinished();
+      this.stepStartedAt = performance.now();
 
       this.callbacks.onStep({
         shapes: msg.shapes,
@@ -454,14 +532,17 @@ export class PrimitivePool {
       });
 
       if (this.hasReachedGoal(this.totalShapes, this.lastScore)) {
+        this.pauseActiveTimer();
         this.isRunning = false;
         this.isPaused = false;
         this.pauseRequested = false;
         this.callbacks.onCompleted({
           totalShapes: this.totalShapes,
           score: this.lastScore,
+          metrics: this.buildMetrics(),
         });
       } else if (this.pauseRequested) {
+        this.pauseActiveTimer();
         this.isPaused = true;
         this.pauseRequested = false;
         this.callbacks.onPaused();
@@ -472,6 +553,7 @@ export class PrimitivePool {
     if (msg.type === 'appliedWithRepeat') {
       this.lastScore = msg.score;
       this.totalShapes = msg.totalShapes;
+      this.recordStepFinished();
 
       this.callbacks.onStep({
         shapes: msg.shapes,
@@ -486,6 +568,7 @@ export class PrimitivePool {
 
       if (nextStepWillRun) {
         this.activeStepId += 1;
+        this.stepStartedAt = performance.now();
       }
 
       // Sync peer workers (1..K-1) with the leader's applied shapes + pipeline next search
@@ -521,14 +604,17 @@ export class PrimitivePool {
         };
         this.workers[0].postMessage(leaderReq);
       } else if (finished) {
+        this.pauseActiveTimer();
         this.isRunning = false;
         this.isPaused = false;
         this.pauseRequested = false;
         this.callbacks.onCompleted({
           totalShapes: this.totalShapes,
           score: this.lastScore,
+          metrics: this.buildMetrics(),
         });
       } else if (shouldPause) {
+        this.pauseActiveTimer();
         this.isPaused = true;
         this.pauseRequested = false;
         this.callbacks.onPaused();

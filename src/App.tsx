@@ -13,6 +13,7 @@ import type { SamplePhoto } from './lib/samples';
 import { preprocessImageSource, resizeExistingSource } from './lib/imagePreprocess';
 import { triggerBlobDownload } from './lib/exportSvg';
 import { PrimitivePool } from './lib/primitivePool';
+import { logGenerationMetrics, logGifMetrics } from './lib/metricsLogger';
 import { Header } from './components/Header';
 import { ImageDropzone } from './components/ImageDropzone';
 import { PresetBar } from './components/PresetBar';
@@ -44,6 +45,10 @@ export function App() {
   const poolRef = useRef<PrimitivePool | null>(null);
   const gifWorkerRef = useRef<Worker | null>(null);
   const objectUrlRef = useRef<string | null>(null);
+  const activeRunContextRef = useRef<{
+    source: SourceImage;
+    settings: GenerationSettings;
+  } | null>(null);
 
   // Tick elapsed timer smoothly while running
   useEffect(() => {
@@ -99,8 +104,15 @@ export function App() {
       onPaused: () => {
         setStatus('paused');
       },
-      onCompleted: () => {
+      onCompleted: (msg) => {
         setStatus('completed');
+        if (activeRunContextRef.current) {
+          logGenerationMetrics(
+            activeRunContextRef.current.source,
+            activeRunContextRef.current.settings,
+            msg.metrics
+          );
+        }
       },
       onError: () => {
         setErrorMessage(
@@ -146,6 +158,10 @@ export function App() {
         setSource(effectiveSource);
       }
 
+      activeRunContextRef.current = {
+        source: effectiveSource,
+        settings: activeSettings,
+      };
       setActiveStopMode(activeSettings.stopMode);
       setTargetShapes(activeSettings.shapeCount);
       setActiveTargetFitness(activeSettings.targetFitness);
@@ -272,6 +288,10 @@ export function App() {
         fast: 80,
       };
 
+      const frameDelayMs = delayBySpeed[speed];
+      const gifStartedAt = performance.now();
+      let encodedFrames = 0;
+
       setGifEncoding(true);
       setGifProgress({ current: 0, total: 1 });
       setErrorMessage(null);
@@ -288,10 +308,27 @@ export function App() {
       gifWorker.onmessage = (event: MessageEvent<GifWorkerResponse>) => {
         const msg = event.data;
         if (msg.type === 'progress') {
+          encodedFrames = msg.total;
           setGifProgress({ current: msg.current, total: msg.total });
           return;
         }
         if (msg.type === 'done') {
+          const encodeDurationMs = performance.now() - gifStartedAt;
+          const outHeight = Math.max(
+            16,
+            Math.round(outputWidth * (artwork.height / artwork.width))
+          );
+          logGifMetrics({
+            imageName: source.name,
+            width: outputWidth,
+            height: outHeight,
+            totalShapes: artwork.shapes.length,
+            frameCount: encodedFrames,
+            speed,
+            frameDelayMs,
+            encodeDurationMs,
+            fileSizeBytes: msg.gifBuffer.byteLength,
+          });
           const blob = new Blob([msg.gifBuffer], { type: 'image/gif' });
           triggerBlobDownload(
             blob,
@@ -325,7 +362,7 @@ export function App() {
         outputWidth,
         bgColor: artwork.bgColor,
         shapes: artwork.shapes,
-        frameDelayMs: delayBySpeed[speed],
+        frameDelayMs,
         finalHoldMs: 2500,
         maxFrames: 90,
       });
