@@ -28,8 +28,7 @@ export function App() {
 
   const [source, setSource] = useState<SourceImage | null>(null);
   const [artwork, setArtwork] = useState<ArtworkResult | null>(null);
-  const [stepIndex, setStepIndex] = useState(0);
-  const [targetSteps, setTargetSteps] = useState(DEFAULT_SETTINGS.shapeCount);
+  const [targetShapes, setTargetShapes] = useState(DEFAULT_SETTINGS.shapeCount);
 
   // Elapsed timer tracking (pauses cleanly when paused/completed)
   const [elapsedMs, setElapsedMs] = useState(0);
@@ -78,15 +77,13 @@ export function App() {
           initialScore: msg.initialScore,
           currentScore: msg.initialScore,
         });
-        setStepIndex(0);
         accumulatedMsRef.current = 0;
         runStartRef.current = performance.now();
         setElapsedMs(0);
         setStatus('running');
       },
       onStep: (msg) => {
-        setStepIndex(msg.stepIndex);
-        setTargetSteps(msg.targetSteps);
+        setTargetShapes(msg.targetShapes);
         setArtwork((prev) =>
           prev
             ? {
@@ -147,7 +144,7 @@ export function App() {
         setSource(effectiveSource);
       }
 
-      setTargetSteps(activeSettings.shapeCount);
+      setTargetShapes(activeSettings.shapeCount);
 
       await pool.start({
         rgba: effectiveSource.rgba,
@@ -155,7 +152,7 @@ export function App() {
         height: effectiveSource.workingHeight,
         bgHex: activeSettings.bgMode === 'custom' ? activeSettings.bgColor : '',
         mode: activeSettings.mode,
-        targetSteps: activeSettings.shapeCount,
+        targetShapes: activeSettings.shapeCount,
         alpha: activeSettings.alpha,
         repeat: activeSettings.repeat,
       });
@@ -250,12 +247,12 @@ export function App() {
   }, []);
 
   const handleAddMore = useCallback(
-    (extraSteps: number) => {
-      setTargetSteps((prev) => prev + extraSteps);
+    (extraShapes: number) => {
+      setTargetShapes((prev) => (artwork ? artwork.shapes.length + extraShapes : prev + extraShapes));
       setStatus('running');
-      poolRef.current?.addMore(extraSteps, settings.mode, settings.alpha, settings.repeat);
+      poolRef.current?.addMore(extraShapes, settings.mode, settings.alpha, settings.repeat);
     },
-    [settings.mode, settings.alpha, settings.repeat]
+    [artwork, settings.mode, settings.alpha, settings.repeat]
   );
 
   const handleExportGif = useCallback(
@@ -389,8 +386,7 @@ export function App() {
                 source={source}
                 artwork={artwork}
                 status={status}
-                stepIndex={stepIndex}
-                targetSteps={targetSteps}
+                targetShapes={targetShapes}
                 elapsedMs={elapsedMs}
               />
 

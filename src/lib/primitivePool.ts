@@ -17,9 +17,8 @@ export interface PrimitivePoolCallbacks {
   onStep: (data: {
     shapes: string[];
     score: number;
-    stepIndex: number;
-    targetSteps: number;
     totalShapes: number;
+    targetShapes: number;
   }) => void;
   onPaused: () => void;
   onCompleted: (data: { totalShapes: number; score: number }) => void;
@@ -32,7 +31,7 @@ export interface StartRunParams {
   height: number;
   bgHex: string;
   mode: ShapeMode;
-  targetSteps: number;
+  targetShapes: number;
   alpha: number;
   repeat: number;
 }
@@ -71,8 +70,7 @@ export class PrimitivePool {
   private mode: ShapeMode = 1;
   private alpha = 128;
   private repeat = 0;
-  private completedSteps = 0;
-  private targetSteps = 0;
+  private targetShapes = 0;
   private activeStepId = 0;
   private totalShapes = 0;
   private lastScore = 1;
@@ -214,8 +212,7 @@ export class PrimitivePool {
     this.mode = params.mode;
     this.alpha = params.alpha;
     this.repeat = params.repeat;
-    this.completedSteps = 0;
-    this.targetSteps = params.targetSteps;
+    this.targetShapes = params.targetShapes;
     this.activeStepId = 0;
     this.totalShapes = 0;
     this.lastScore = 1;
@@ -254,12 +251,12 @@ export class PrimitivePool {
     this.dispatchSearchOnly();
   }
 
-  public addMore(extraSteps: number, mode: ShapeMode, alpha: number, repeat: number): void {
+  public addMore(extraShapes: number, mode: ShapeMode, alpha: number, repeat: number): void {
     if (!this.isLoaded || this.disposed) return;
     this.mode = mode;
     this.alpha = alpha;
     this.repeat = repeat;
-    this.targetSteps = this.completedSteps + extraSteps;
+    this.targetShapes = this.totalShapes + extraShapes;
     this.isRunning = true;
     this.isPaused = false;
     this.pauseRequested = false;
@@ -283,7 +280,7 @@ export class PrimitivePool {
   }
 
   private dispatchSearchOnly(): void {
-    if (this.completedSteps >= this.targetSteps) {
+    if (this.totalShapes >= this.targetShapes) {
       this.isRunning = false;
       this.callbacks.onCompleted({
         totalShapes: this.totalShapes,
@@ -374,18 +371,21 @@ export class PrimitivePool {
       }
       this.stepCandidates = [];
 
-      if (this.repeat > 0) {
-        // Leader worker applies winner + runs repeat extra hill-climbs, then peers sync
+      const remainingShapes = Math.max(1, this.targetShapes - this.totalShapes);
+      const effectiveRepeat = Math.min(this.repeat, remainingShapes - 1);
+
+      if (effectiveRepeat > 0) {
+        // Leader worker applies winner + runs up to effectiveRepeat extra hill-climbs, then peers sync
         const req: PrimitiveWorkerRequest = {
           type: 'applyWithRepeat',
           runId: this.runId,
           shape: winner.shape,
           alpha: winner.alpha,
-          repeat: this.repeat,
+          repeat: effectiveRepeat,
         };
         this.workers[0].postMessage(req);
       } else {
-        // Fast pipelined path (repeat === 0): all workers apply winner immediately
+        // Fast pipelined path (effectiveRepeat === 0): all workers apply winner immediately
         // and immediately begin searching for the next shape if continuing!
         const appliedJson = JSON.stringify([
           { shape: winner.shape, alpha: winner.alpha },
@@ -393,7 +393,7 @@ export class PrimitivePool {
         const nextStepWillRun =
           this.isRunning &&
           !this.pauseRequested &&
-          this.completedSteps + 1 < this.targetSteps;
+          this.totalShapes + 1 < this.targetShapes;
 
         if (nextStepWillRun) {
           this.activeStepId += 1;
@@ -421,19 +421,17 @@ export class PrimitivePool {
     }
 
     if (msg.type === 'applied') {
-      this.completedSteps += 1;
       this.lastScore = msg.score;
       this.totalShapes = msg.totalShapes;
 
       this.callbacks.onStep({
         shapes: msg.shapes,
         score: msg.score,
-        stepIndex: this.completedSteps,
-        targetSteps: this.targetSteps,
         totalShapes: msg.totalShapes,
+        targetShapes: this.targetShapes,
       });
 
-      if (this.completedSteps >= this.targetSteps) {
+      if (this.totalShapes >= this.targetShapes) {
         this.isRunning = false;
         this.isPaused = false;
         this.pauseRequested = false;
@@ -450,19 +448,17 @@ export class PrimitivePool {
     }
 
     if (msg.type === 'appliedWithRepeat') {
-      this.completedSteps += 1;
       this.lastScore = msg.score;
       this.totalShapes = msg.totalShapes;
 
       this.callbacks.onStep({
         shapes: msg.shapes,
         score: msg.score,
-        stepIndex: this.completedSteps,
-        targetSteps: this.targetSteps,
         totalShapes: msg.totalShapes,
+        targetShapes: this.targetShapes,
       });
 
-      const finished = this.completedSteps >= this.targetSteps;
+      const finished = this.totalShapes >= this.targetShapes;
       const shouldPause = !finished && this.pauseRequested;
       const nextStepWillRun = this.isRunning && !finished && !shouldPause;
 

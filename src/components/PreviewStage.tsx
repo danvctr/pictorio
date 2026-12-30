@@ -6,8 +6,7 @@ interface PreviewStageProps {
   source: SourceImage;
   artwork: ArtworkResult | null;
   status: EngineStatus;
-  stepIndex: number;
-  targetSteps: number;
+  targetShapes: number;
   elapsedMs: number;
 }
 
@@ -23,8 +22,7 @@ export function PreviewStage({
   source,
   artwork,
   status,
-  stepIndex,
-  targetSteps,
+  targetShapes,
   elapsedMs,
 }: PreviewStageProps) {
   const [compareMode, setCompareMode] = useState(false);
@@ -57,21 +55,21 @@ export function PreviewStage({
     draggingRef.current = false;
   };
 
+  const shapeCount = artwork ? artwork.shapes.length : 0;
+
   const progressPct =
-    targetSteps > 0 ? Math.min(100, Math.round((stepIndex / targetSteps) * 100)) : 0;
+    targetShapes > 0 ? Math.min(100, Math.round((shapeCount / targetShapes) * 100)) : 0;
 
   const etaMs = useMemo(() => {
-    if (status !== 'running' || stepIndex <= 0 || stepIndex >= targetSteps) return null;
-    const perStep = elapsedMs / stepIndex;
-    return perStep * (targetSteps - stepIndex);
-  }, [status, stepIndex, targetSteps, elapsedMs]);
+    if (status !== 'running' || shapeCount <= 0 || shapeCount >= targetShapes) return null;
+    const perShape = elapsedMs / shapeCount;
+    return perShape * (targetShapes - shapeCount);
+  }, [status, shapeCount, targetShapes, elapsedMs]);
 
   const innerSvgMarkup = useMemo(() => {
     if (!artwork) return '';
     return artwork.shapes.join('\n');
   }, [artwork]);
-
-  const shapeCount = artwork ? artwork.shapes.length : 0;
 
   return (
     <div className="space-y-3">
@@ -209,7 +207,7 @@ export function PreviewStage({
           <div className="flex items-center gap-3 text-slate-200">
             <span className="inline-flex items-center gap-1.5 font-medium">
               <Layers className="w-3.5 h-3.5 text-[#3BC6F5]" />
-              {shapeCount} {shapeCount === 1 ? 'shape' : 'shapes'} drawn
+              {shapeCount} of {targetShapes} {targetShapes === 1 ? 'shape' : 'shapes'} drawn
             </span>
           </div>
 
