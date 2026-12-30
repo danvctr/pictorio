@@ -27,6 +27,7 @@ self.onmessage = (event: MessageEvent<GifWorkerRequest>) => {
       width,
       height,
       outputWidth,
+      outputHeight,
       bgColor,
       shapes,
       frameDelayMs,
@@ -34,9 +35,8 @@ self.onmessage = (event: MessageEvent<GifWorkerRequest>) => {
       maxFrames,
     } = msg;
 
-    const aspect = height / width;
     const outW = Math.max(16, Math.round(outputWidth));
-    const outH = Math.max(16, Math.round(outW * aspect));
+    const outH = Math.max(16, Math.round(outputHeight));
 
     const canvas = new OffscreenCanvas(outW, outH);
     const ctx = canvas.getContext('2d', { willReadFrequently: true });

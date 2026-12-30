@@ -147,15 +147,16 @@ export function PreviewStage({
           ref={stageRef}
           style={{
             aspectRatio: `${source.originalWidth} / ${source.originalHeight}`,
+            width: `min(100%, calc(68vh * ${source.originalWidth} / ${source.originalHeight}))`,
           }}
-          className="relative w-full max-h-[68vh] mx-auto rounded-xl overflow-hidden shadow-2xl shadow-black/70 select-none bg-surface-900"
+          className="relative mx-auto rounded-xl overflow-hidden shadow-2xl shadow-black/70 select-none bg-surface-900"
         >
           {/* Base Layer: Generated Geometric SVG */}
           {artwork ? (
             <svg
               viewBox={`0 0 ${artwork.width} ${artwork.height}`}
               className="w-full h-full block"
-              preserveAspectRatio="none"
+              preserveAspectRatio="xMidYMid meet"
             >
               <rect
                 x="0"

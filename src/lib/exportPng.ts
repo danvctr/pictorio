@@ -2,14 +2,28 @@ import type { ArtworkResult } from '../types/primitive';
 import { renderArtworkToCanvas } from './shapeCanvas';
 import { triggerBlobDownload } from './exportSvg';
 
+export function computeScaledDimensions(
+  originalWidth: number,
+  originalHeight: number,
+  maxEdge: number
+): { width: number; height: number } {
+  const longest = Math.max(originalWidth, originalHeight);
+  if (longest <= 0) return { width: maxEdge, height: maxEdge };
+  const scale = maxEdge / longest;
+  return {
+    width: Math.max(1, Math.round(originalWidth * scale)),
+    height: Math.max(1, Math.round(originalHeight * scale)),
+  };
+}
+
 export async function downloadPng(
   artwork: ArtworkResult,
   baseName: string,
-  targetWidth: number
+  targetWidth: number,
+  targetHeight: number
 ): Promise<void> {
-  const aspect = artwork.height / artwork.width;
   const outWidth = Math.max(1, Math.round(targetWidth));
-  const outHeight = Math.max(1, Math.round(outWidth * aspect));
+  const outHeight = Math.max(1, Math.round(targetHeight));
 
   const canvas = document.createElement('canvas');
   canvas.width = outWidth;
@@ -38,6 +52,6 @@ export async function downloadPng(
 
   triggerBlobDownload(
     blob,
-    `${baseName}-pictorio-${artwork.shapes.length}shapes-${outWidth}w.png`
+    `${baseName}-pictorio-${artwork.shapes.length}shapes-${outWidth}x${outHeight}.png`
   );
 }

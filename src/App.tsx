@@ -12,6 +12,7 @@ import {
 import type { SamplePhoto } from './lib/samples';
 import { preprocessImageSource, resizeExistingSource } from './lib/imagePreprocess';
 import { triggerBlobDownload } from './lib/exportSvg';
+import { computeScaledDimensions } from './lib/exportPng';
 import { PrimitivePool } from './lib/primitivePool';
 import { logGenerationMetrics, logGifMetrics } from './lib/metricsLogger';
 import { Header } from './components/Header';
@@ -279,7 +280,7 @@ export function App() {
   );
 
   const handleExportGif = useCallback(
-    (outputWidth: number, speed: GifSpeed) => {
+    (maxEdge: number, speed: GifSpeed) => {
       if (!source || !artwork || artwork.shapes.length === 0 || gifEncoding) return;
 
       const delayBySpeed: Record<GifSpeed, number> = {
@@ -289,6 +290,11 @@ export function App() {
       };
 
       const frameDelayMs = delayBySpeed[speed];
+      const gifDims = computeScaledDimensions(
+        source.originalWidth,
+        source.originalHeight,
+        maxEdge
+      );
       const gifStartedAt = performance.now();
       let encodedFrames = 0;
 
@@ -314,14 +320,10 @@ export function App() {
         }
         if (msg.type === 'done') {
           const encodeDurationMs = performance.now() - gifStartedAt;
-          const outHeight = Math.max(
-            16,
-            Math.round(outputWidth * (artwork.height / artwork.width))
-          );
           logGifMetrics({
             imageName: source.name,
-            width: outputWidth,
-            height: outHeight,
+            width: gifDims.width,
+            height: gifDims.height,
             totalShapes: artwork.shapes.length,
             frameCount: encodedFrames,
             speed,
@@ -359,7 +361,8 @@ export function App() {
         type: 'encode',
         width: artwork.width,
         height: artwork.height,
-        outputWidth,
+        outputWidth: gifDims.width,
+        outputHeight: gifDims.height,
         bgColor: artwork.bgColor,
         shapes: artwork.shapes,
         frameDelayMs,

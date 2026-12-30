@@ -2,11 +2,12 @@ import type { ArtworkResult } from '../types/primitive';
 
 export function buildSvgMarkup(
   artwork: ArtworkResult,
-  outputWidth?: number
+  outputWidth?: number,
+  outputHeight?: number
 ): string {
   const targetW = outputWidth ?? artwork.width;
-  const scale = targetW / artwork.width;
-  const targetH = Math.max(1, Math.round(artwork.height * scale));
+  const targetH =
+    outputHeight ?? Math.max(1, Math.round(artwork.height * (targetW / artwork.width)));
 
   const lines = [
     `<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="${targetW}" height="${targetH}" viewBox="0 0 ${artwork.width} ${artwork.height}">`,
@@ -33,9 +34,10 @@ export function triggerBlobDownload(blob: Blob, filename: string): void {
 export function downloadSvg(
   artwork: ArtworkResult,
   baseName: string,
-  outputWidth?: number
+  outputWidth?: number,
+  outputHeight?: number
 ): void {
-  const svg = buildSvgMarkup(artwork, outputWidth);
+  const svg = buildSvgMarkup(artwork, outputWidth, outputHeight);
   const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
   triggerBlobDownload(blob, `${baseName}-pictorio-${artwork.shapes.length}shapes.svg`);
 }

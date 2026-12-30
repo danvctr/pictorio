@@ -242,6 +242,7 @@ export interface GifWorkerRequest {
   width: number;
   height: number;
   outputWidth: number;
+  outputHeight: number;
   bgColor: string;
   shapes: string[];
   frameDelayMs: number;
