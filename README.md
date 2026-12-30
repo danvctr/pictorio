@@ -49,4 +49,6 @@ make shell      # Open an interactive bash shell inside the dev container
 
 ## License
 
-MIT. See [LICENSE](./LICENSE) and [THIRD_PARTY_LICENSES.md](./THIRD_PARTY_LICENSES.md).
+Pictorio is licensed under the **PolyForm Strict License 1.0.0** (see [LICENSE](./LICENSE)). You may read, study, and run the code for personal or noncommercial purposes, but you may not modify, redistribute, or use it commercially without permission.
+
+Third-party open-source dependencies (including `fogleman/primitive` and `gifenc`) remain under their respective MIT licenses. See [THIRD_PARTY_LICENSES.md](./THIRD_PARTY_LICENSES.md).
